@@ -23,6 +23,7 @@ import {
 interface PaymentDrawerProps {
   open: boolean;
   sessionId: string;
+  initialPlanCode?: PlanCode;
   onClose: () => void;
   onSuccess: (response: PayResponseDto) => void;
 }
@@ -145,10 +146,17 @@ function MockQrCode({ accentColor }: { accentColor: string }) {
 export function PaymentDrawer({
   open,
   sessionId,
+  initialPlanCode = "monthly_4w",
   onClose,
   onSuccess,
 }: PaymentDrawerProps) {
-  const [selectedPlan, setSelectedPlan] = useState<PlanCode>("monthly_4w");
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode>(initialPlanCode);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedPlan(initialPlanCode);
+    }
+  }, [open, initialPlanCode]);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("wechat");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -290,16 +298,12 @@ export function PaymentDrawer({
                 </span>
                 <h2
                   id="payment-drawer-title"
-                  className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]"
+                  className="mt-2 text-2xl font-extrabold tracking-tight text-[#2D2C2B]"
                 >
-                  解锁你的完整健康方案
+                  解锁完整健康方案
                 </h2>
                 <p className="mt-1 text-sm text-[#65615E]">
-                  演示环境调用{" "}
-                  <code className="rounded bg-[#F2ECE8] px-1.5 py-0.5 text-xs">
-                    POST /pay
-                  </code>{" "}
-                  模拟授权，不会产生任何真实扣款。
+                  当前为演示体验，不会产生真实扣款。
                 </p>
               </div>
               <button
@@ -596,7 +600,7 @@ export function PaymentDrawer({
                     </div>
 
                     <p className="mt-3 rounded-[12px] bg-[#FFF4E5] px-3 py-2 text-[11px] font-medium text-[#8A4A07]">
-                      演示环境，请勿输入真实银行卡信息；卡号与安全码仅在浏览器本地校验，绝不发送给后端。
+                      当前为演示体验，请勿输入真实银行卡信息，不会产生真实扣款。
                     </p>
                   </motion.div>
                 )}
@@ -632,7 +636,7 @@ export function PaymentDrawer({
                 )}
               </button>
               <p className="text-center text-xs text-[#8E8883]">
-                支付幂等保护已开启 · 重复点击不会叠加订阅时长
+                当前为演示体验，不会产生真实扣款
               </p>
             </div>
           </motion.div>

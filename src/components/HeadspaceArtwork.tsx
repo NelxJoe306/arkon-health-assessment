@@ -1,6 +1,467 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+
+export function FatToFitStickmanHero({
+  className = "w-full",
+}: {
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+
+  return (
+    <div className={`select-none ${className}`}>
+      <div className="relative overflow-hidden rounded-[28px] bg-[#FFCE00] p-2.5 sm:p-3">
+        <svg
+          viewBox="0 0 420 348"
+          fill="none"
+          role="img"
+          aria-label="三行并列展示从 FAT 到坚持锻炼再到 FIT 的友善火柴人蜕变海报"
+          className="h-auto w-full"
+        >
+          <defs>
+            <linearGradient id="fatFitPosterBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFD62E" />
+              <stop offset="100%" stopColor="#FFBE00" />
+            </linearGradient>
+          </defs>
+
+          {/* Warm Headspace yellow poster canvas */}
+          <rect width="420" height="348" rx="22" fill="url(#fatFitPosterBg)" />
+          <circle cx="376" cy="40" r="68" fill="#FFE885" fillOpacity="0.45" />
+          <circle cx="44" cy="312" r="76" fill="#FF7E1D" fillOpacity="0.14" />
+
+          {/* Subtle horizontal dividers between the 3 poster rows */}
+          <line
+            x1="36"
+            y1="116"
+            x2="384"
+            y2="116"
+            stroke="#2D2C2B"
+            strokeOpacity="0.09"
+            strokeWidth="1.5"
+            strokeDasharray="4 6"
+          />
+          <line
+            x1="36"
+            y1="232"
+            x2="384"
+            y2="232"
+            stroke="#2D2C2B"
+            strokeOpacity="0.09"
+            strokeWidth="1.5"
+            strokeDasharray="4 6"
+          />
+
+          {/* ==================== ROW 1: FAT (A-shape, gentle breathing) ==================== */}
+          <motion.g
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              type: "spring",
+              stiffness: 260,
+              damping: 24,
+              delay: 0,
+            }}
+          >
+            {/* Left F */}
+            <text
+              x="44"
+              y="96"
+              fill="#2D2C2B"
+              fontSize="84"
+              fontWeight="900"
+              letterSpacing="-3"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              F
+            </text>
+            {/* Right T */}
+            <text
+              x="316"
+              y="96"
+              fill="#2D2C2B"
+              fontSize="84"
+              fontWeight="900"
+              letterSpacing="-3"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              T
+            </text>
+
+            {/* Ground shadow */}
+            <ellipse
+              cx="210"
+              cy="102"
+              rx="34"
+              ry="4"
+              fill="#2D2C2B"
+              fillOpacity="0.14"
+            />
+
+            {/* Friendly round A-shape stickman */}
+            <motion.g
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { y: [0, -1.8, 0] }
+              }
+              transition={{
+                duration: 2.6,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            >
+              {/* Wide A-stance legs */}
+              <path
+                d="M198 76 Q191 88 186 99"
+                stroke="#2D2C2B"
+                strokeWidth="7.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M222 76 Q229 88 234 99"
+                stroke="#2D2C2B"
+                strokeWidth="7.5"
+                strokeLinecap="round"
+              />
+              {/* Round cute torso forming the middle of 'A' */}
+              <ellipse cx="210" cy="61" rx="23" ry="22" fill="#2D2C2B" />
+              {/* Hands on hips */}
+              <path
+                d="M192 50 Q174 59 185 71"
+                stroke="#2D2C2B"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <path
+                d="M228 50 Q246 59 235 71"
+                stroke="#2D2C2B"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Head + orange sweatband + warm smile */}
+              <circle cx="210" cy="28" r="14.5" fill="#2D2C2B" />
+              <path
+                d="M197 23 C202 19.5 218 19.5 223 23"
+                stroke="#FF7E1D"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+              />
+              <circle cx="205.5" cy="28.5" r="1.6" fill="#FFFDF9" />
+              <circle cx="214.5" cy="28.5" r="1.6" fill="#FFFDF9" />
+              <path
+                d="M206.5 33 C208.5 35.2 211.5 35.2 213.5 33"
+                stroke="#FFFDF9"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+            </motion.g>
+          </motion.g>
+
+          {/* ==================== ROW 2: TRAINING (Trimming + Dumbbell Press) ==================== */}
+          <motion.g
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              type: "spring",
+              stiffness: 260,
+              damping: 24,
+              delay: 0.12,
+            }}
+          >
+            {/* Left F */}
+            <text
+              x="44"
+              y="212"
+              fill="#2D2C2B"
+              fontSize="84"
+              fontWeight="900"
+              letterSpacing="-3"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              F
+            </text>
+            {/* Right T */}
+            <text
+              x="316"
+              y="212"
+              fill="#2D2C2B"
+              fontSize="84"
+              fontWeight="900"
+              letterSpacing="-3"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              T
+            </text>
+
+            {/* Ground shadow */}
+            <ellipse
+              cx="210"
+              cy="218"
+              rx="28"
+              ry="4"
+              fill="#2D2C2B"
+              fillOpacity="0.14"
+            />
+
+            {/* Trimmer exercising stickman */}
+            <motion.g
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { y: [0, -2.5, 0] }
+              }
+              transition={{
+                duration: 1.1,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            >
+              {/* Medium stance legs */}
+              <path
+                d="M203 192 Q199 204 196 215"
+                stroke="#2D2C2B"
+                strokeWidth="7.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M217 192 Q221 204 224 215"
+                stroke="#2D2C2B"
+                strokeWidth="7.5"
+                strokeLinecap="round"
+              />
+              {/* Trimmer torso */}
+              <ellipse cx="210" cy="176" rx="14.5" ry="21" fill="#2D2C2B" />
+              <line
+                x1="196"
+                y1="163"
+                x2="224"
+                y2="163"
+                stroke="#2D2C2B"
+                strokeWidth="8"
+                strokeLinecap="round"
+              />
+
+              {/* Lifting arms + mini dumbbells moving gently up & down */}
+              <motion.g
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: [0, -5, 0] }
+                }
+                transition={{
+                  duration: 1.1,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              >
+                <path
+                  d="M196 164 Q179 166 177 151"
+                  stroke="#2D2C2B"
+                  strokeWidth="6.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M224 164 Q241 166 243 151"
+                  stroke="#2D2C2B"
+                  strokeWidth="6.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                {/* Left dumbbell */}
+                <line
+                  x1="168"
+                  y1="149"
+                  x2="186"
+                  y2="149"
+                  stroke="#FF7E1D"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <rect x="165" y="144" width="4.5" height="10" rx="2" fill="#2D2C2B" />
+                <rect x="184.5" y="144" width="4.5" height="10" rx="2" fill="#2D2C2B" />
+                {/* Right dumbbell */}
+                <line
+                  x1="234"
+                  y1="149"
+                  x2="252"
+                  y2="149"
+                  stroke="#FF7E1D"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <rect x="231" y="144" width="4.5" height="10" rx="2" fill="#2D2C2B" />
+                <rect x="250.5" y="144" width="4.5" height="10" rx="2" fill="#2D2C2B" />
+              </motion.g>
+
+              {/* Head + orange sweatband + joyful smile */}
+              <circle cx="210" cy="143" r="14.5" fill="#2D2C2B" />
+              <path
+                d="M197 138 C202 134.5 218 134.5 223 138"
+                stroke="#FF7E1D"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+              />
+              <circle cx="205.5" cy="143.5" r="1.6" fill="#FFFDF9" />
+              <circle cx="214.5" cy="143.5" r="1.6" fill="#FFFDF9" />
+              <path
+                d="M206 148 C208 150.8 212 150.8 214 148"
+                stroke="#FFFDF9"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+            </motion.g>
+
+            {/* Subtle twinkling energy sparks */}
+            <motion.g
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { opacity: [0.35, 1, 0.35], scale: [0.85, 1.15, 0.85] }
+              }
+              transition={{
+                duration: 1.4,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              style={{ transformOrigin: "210px 145px" }}
+            >
+              <circle cx="157" cy="134" r="3.5" fill="#FF7E1D" />
+              <circle cx="264" cy="133" r="3.5" fill="#FFFFFF" />
+              <circle cx="258" cy="176" r="2.8" fill="#FF7E1D" />
+            </motion.g>
+          </motion.g>
+
+          {/* ==================== ROW 3: FIT (Straight Athletic I-shape) ==================== */}
+          <motion.g
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              type: "spring",
+              stiffness: 260,
+              damping: 24,
+              delay: 0.24,
+            }}
+          >
+            {/* Left F */}
+            <text
+              x="44"
+              y="328"
+              fill="#2D2C2B"
+              fontSize="84"
+              fontWeight="900"
+              letterSpacing="-3"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              F
+            </text>
+            {/* Right T */}
+            <text
+              x="316"
+              y="328"
+              fill="#2D2C2B"
+              fontSize="84"
+              fontWeight="900"
+              letterSpacing="-3"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              T
+            </text>
+
+            {/* Ground shadow */}
+            <ellipse
+              cx="210"
+              cy="334"
+              rx="20"
+              ry="3.8"
+              fill="#2D2C2B"
+              fillOpacity="0.14"
+            />
+
+            {/* Athletic straight I-shape stickman */}
+            <motion.g
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { y: [0, -3, 0] }
+              }
+              transition={{
+                duration: 2.0,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            >
+              {/* Straight close-together I-stance legs */}
+              <line
+                x1="206"
+                y1="306"
+                x2="205.5"
+                y2="331"
+                stroke="#2D2C2B"
+                strokeWidth="7.2"
+                strokeLinecap="round"
+              />
+              <line
+                x1="214"
+                y1="306"
+                x2="214.5"
+                y2="331"
+                stroke="#2D2C2B"
+                strokeWidth="7.2"
+                strokeLinecap="round"
+              />
+              {/* Athletic slim V-tapered I-torso */}
+              <path
+                d="M197 278 C197 274 223 274 223 278 L218 307 C217 310 203 310 202 307 Z"
+                fill="#2D2C2B"
+              />
+              {/* Confident raised arms */}
+              <path
+                d="M198 280 Q186 271 189 257"
+                stroke="#2D2C2B"
+                strokeWidth="6.2"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <path
+                d="M222 280 Q234 271 231 257"
+                stroke="#2D2C2B"
+                strokeWidth="6.2"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Head + orange sweatband + big confident smile */}
+              <circle cx="210" cy="259" r="14.5" fill="#2D2C2B" />
+              <path
+                d="M197 254 C202 250.5 218 250.5 223 254"
+                stroke="#FF7E1D"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+              />
+              <circle cx="205.5" cy="259.5" r="1.6" fill="#FFFDF9" />
+              <circle cx="214.5" cy="259.5" r="1.6" fill="#FFFDF9" />
+              <path
+                d="M205.5 264 C208 267.5 212 267.5 214.5 264"
+                stroke="#FFFDF9"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </motion.g>
+
+            {/* Confident celebration dots */}
+            <circle cx="176" cy="248" r="3.5" fill="#01A652" />
+            <circle cx="244" cy="248" r="3.5" fill="#FF7E1D" />
+            <circle cx="210" cy="238" r="3" fill="#FFFFFF" />
+          </motion.g>
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 export function SunOrbLogo({ className = "h-8 w-8" }: { className?: string }) {
   return (
