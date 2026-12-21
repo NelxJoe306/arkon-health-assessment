@@ -1,15 +1,7 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { MotionProvider } from "@/components/MotionProvider";
 import "./globals.css";
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plus-jakarta",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Arkon Health — 温和科学的个性化健康评估与护关节训练计划",
@@ -19,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN" className={plusJakartaSans.variable}>
+    <html lang="zh-CN">
       <body className="min-h-screen bg-[#F9F4F2] text-[#2D2C2B] antialiased selection:bg-[#FFCE00]/40 selection:text-[#2D2C2B]">
         <MotionProvider>{children}</MotionProvider>
       </body>

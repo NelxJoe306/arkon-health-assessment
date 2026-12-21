@@ -588,9 +588,28 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
         setSaving(false);
       }
     } else {
-      // Restore prior snapshot via PATCH
+      // Restore prior snapshot via PATCH (convert stored normalized imperial body_metrics back to input schema)
       applyStepPayloadToLocalState(action.stepKey, action.previousPayload);
-      const ok = await saveStep(action.stepKey, action.previousPayload, {
+      let restorePayload: Record<string, unknown> = action.previousPayload;
+      if (
+        action.stepKey === "body_metrics" &&
+        action.previousPayload.unitSystem === "imperial" &&
+        typeof action.previousPayload.heightCm === "number" &&
+        typeof action.previousPayload.weightKg === "number" &&
+        typeof action.previousPayload.targetWeightKg === "number" &&
+        typeof action.previousPayload.age === "number"
+      ) {
+        const fi = cmToFeetInches(action.previousPayload.heightCm);
+        restorePayload = {
+          unitSystem: "imperial",
+          age: Math.round(action.previousPayload.age),
+          heightFeet: fi.feet,
+          heightInches: fi.inches,
+          weightLbs: kgToLbs(action.previousPayload.weightKg),
+          targetWeightLbs: kgToLbs(action.previousPayload.targetWeightKg),
+        };
+      }
+      const ok = await saveStep(action.stepKey, restorePayload, {
         skipUndoToast: true,
       });
       if (ok) {
