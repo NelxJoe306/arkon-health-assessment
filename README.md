@@ -133,6 +133,11 @@ erDiagram
 | `/api/v1/sessions/:sessionId/result` | `GET` | 实时查库权威订阅状态（`ACTIVE && expires_at > NOW()`），严格白名单返回免费脱敏 DTO 或会员完整 DTO（`Cache-Control: no-store`） |
 | `/pay`（别名 `/api/v1/pay`） | `POST` | 模拟支付（支持 `wechat` / `alipay` / `credit_card`），支持 `idempotencyKey` 幂等、无 key 已有有效订阅短路返 `200`、以及可选 HMAC-SHA256 验签 |
 
+### 安全与防越权说明
+- **Cookie 跨会话防越权 + Demo 白名单**：浏览器请求携带 `arkon_session_id`（`HttpOnly; SameSite=Lax`）Cookie 时，服务端 `assertSessionAccess` 会校验 Cookie 与目标 `sessionId` 一致，不一致直接返回 `403 Forbidden (SESSION_FORBIDDEN)`；同时显式放行预置的两个演示会话（`1111...` / `2222...`）以及不带 Cookie 的无状态 cURL/Postman API 评审调用。
+- **服务端权威鉴权与物理脱敏**：`GET /api/v1/sessions/:sessionId/result` 仅信任数据库实时订阅状态（`ACTIVE && expires_at > NOW()`），忽略一切伪造查询参数或请求头；非会员 DTO 通过严格白名单构造，物理不含任何付费字段。
+- **支付幂等与请求守卫**：跨会话复用同一 `idempotencyKey` 返回 `409 IDEMPOTENCY_KEY_CONFLICT`；非空请求体强制 `application/json`（否则 `415`）且体积 ≤ 64KB（超限 `413`）；支持通过 `REQUIRE_PAYMENT_SIGNATURE=true` 开启 HMAC-SHA256 验签。
+
 ### 端到端可重放 cURL 示例
 
 ```bash
@@ -161,7 +166,8 @@ curl -s "$BASE_URL/api/v1/sessions/$SESSION_ID"
 # 4. 提交计算（首次 201，未改动重复提交 200 复用快照）
 curl -s -X POST "$BASE_URL/api/v1/sessions/$SESSION_ID/submit"
 
-# 5. 非会员获取结果（严格脱敏：locked=true，物理不含 nutrition/timeline/forecastCurve/exercisePlan；伪造参数无效）
+# 5. 非会员获取结果（刻意附带伪造 ?paid=true 与 x-subscription: active 演示防护效果：
+#    服务端会忽略伪造参数，预期仍返回 tier="FREE", locked=true，且物理不含 nutrition/timeline/forecastCurve/exercisePlan）
 curl -s "$BASE_URL/api/v1/sessions/$SESSION_ID/result?paid=true" -H "x-subscription: active"
 
 # 6. 模拟支付（支持 wechat / alipay / credit_card）
@@ -210,20 +216,21 @@ npm run dev
 
 ### 运行测试套件
 ```bash
-npm run test:unit          # 运行纯域算法、Zod 严格校验与 DTO 脱敏单测（25 条，无需数据库）
+npm run test:unit          # 运行纯域算法、单位换算、Zod 严格校验与 DTO 脱敏单测（29 条，无需数据库）
 npm run test:integration   # 运行真实 PostgreSQL 会话与并发乐观锁集成测试（5 条）
-npm test                   # 运行全量 35 条测试（单元 + 集成 + E2E；本地无 DB 时自动优雅跳过 DB 用例，CI 下缺 DB 强制失败）
+npm test                   # 运行全量 43 条测试（单元 + 集成 + E2E；本地无 DB 时自动优雅跳过 DB 用例，CI 下缺 DB 强制失败）
 npm run typecheck          # TypeScript 全量严格类型检查
 npm run build              # Next.js 生产构建验证
 ```
 
 ### 测试覆盖范围与边界说明
 
-**已覆盖（35 条 Vitest 自动化测试 + GitHub Actions PostgreSQL 16 实库 CI）**：
+**已覆盖（5 个测试文件，共 43 条 Vitest 自动化测试 + GitHub Actions PostgreSQL 16 实库 CI）**：
 1. **健康引擎单测（`tests/unit/health-engine.test.ts`，12 条）**：BMI 分类边界、Mifflin-St Jeor 三性别偏移（`+5/-161/-78`）、热量安全下限钳位（`1200/1350/1500`）、每周速率封顶（`0.75 / 0.40 kg`）、目标 BMI `< 18.5` 标 `CAUTION` 钳位、三类护关节替换周计划、预测曲线单调收敛、极端有效输入无 `NaN`、`inputHash` 确定性。
 2. **校验与脱敏单测（`tests/unit/validation-and-dto.test.ts`，13 条）**：`NaN`/`Infinity`/字符串数字/负值/越界/未知字段/原型污染键（`__proto__`/`constructor`）拦截、英制转公制归一化、跨步目标体重矛盾校验、三渠道支付校验与非法渠道拦截、`toFreeResultDto` 物理不含任何敏感付费键。
-3. **会话与并发集成测试（`tests/integration/session-and-concurrency.test.ts`，5 条）**：分步保存与乱序保存、重进恢复、`input_hash` 幂等提交、`Promise.all` 并发写不同步骤零冲突无丢失、`expectedVersion` 乐观锁 `409 Conflict` 附最新快照、`clientSeq` 防旧包覆盖、`DELETE` 撤销、改步骤后 `isStale: true`、缺步 `422` + `missingSteps`。
-4. **鉴权与支付闭环 E2E（`tests/e2e/auth-and-pay-loop.test.ts`，5 条）**：非会员 `GET /result` 物理脱敏且伪造 `?paid=true`/`x-subscription: active` 无效、`wechat`/`alipay`/`credit_card` 三渠道支付与非法渠道拦截、带与不带 `idempotencyKey` 幂等不叠加有效期、5 并发 `Promise.all` `/pay` 受部分唯一索引保护仅生成 1 条 `ACTIVE` 订阅、`REQUIRE_PAYMENT_SIGNATURE=true` HMAC-SHA256 错签 `401`/正签 `201`、支付前后结果无缝切换。
+3. **单位换算与 BMI 提示单测（`tests/unit/unit-conversion.test.ts`，4 条）**：`cmToFeetInches`（含 `inches >= 12` 进位边界 `152.3cm` / `182.8cm`）、`feetInchesToCm`、`kgToLbs`、`lbsToKg`、`getGentleBmiInsight` 在 BMI `18.5 / 25.0 / 30.0` 边界与非法输入下的行为。
+4. **会话与并发集成测试（`tests/integration/session-and-concurrency.test.ts`，5 条）**：分步保存与乱序保存、重进恢复、`input_hash` 幂等提交、`Promise.all` 并发写不同步骤零冲突无丢失、`expectedVersion` 乐观锁 `409 Conflict` 附最新快照、`clientSeq` 防旧包覆盖、`DELETE` 撤销后会话与 `GET /result` 均返回 `isStale: true`、缺步 `422` + `missingSteps`。
+5. **鉴权与支付闭环 E2E（`tests/e2e/auth-and-pay-loop.test.ts`，9 条）**：非会员 `GET /result` 物理脱敏且伪造 `?paid=true`/`x-subscription: active` 无效、`wechat`/`alipay`/`credit_card` 三渠道支付与非法渠道拦截、带与不带 `idempotencyKey` 幂等不叠加有效期、5 并发 `Promise.all` `/pay` 受部分唯一索引保护仅生成 1 条 `ACTIVE` 订阅、`REQUIRE_PAYMENT_SIGNATURE=true` HMAC-SHA256 错签 `401`/正签 `201`、跨会话复用 `idempotencyKey` 返回 `409 IDEMPOTENCY_KEY_CONFLICT`、跨会话 Cookie 越权拦截 `403` 与预置 Demo 白名单放行、已有 `ACTIVE` 订阅带新 `idempotencyKey` 续费流转、`>64KB` 返回 `413` 与非 JSON `Content-Type` 返回 `415`。
 
 **暂未覆盖项及原因**：
 - **浏览器级 Playwright 视觉回归与 E2E**：当前通过 Vitest 直接测试 App Router Route Handlers + 真实 PostgreSQL 16，已完整验证全链路 HTTP 契约、Cookie、鉴权与并发事务；为控制 CI 时长与避免无头浏览器环境抖动，暂未引入 Playwright 截屏回归，后续可在生产部署后针对关键页面补充 Smoke 脚本。

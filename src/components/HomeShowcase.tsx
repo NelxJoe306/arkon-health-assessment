@@ -112,22 +112,28 @@ export function HomeShowcase() {
         <div className="flex justify-center lg:col-span-6">
           <div className="relative w-full max-w-[460px] rounded-[32px] bg-white p-4 hs-card-shadow-lg sm:p-5">
             <HeroWellnessIllustration className="w-full" />
-            <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-[18px] bg-[#F9F4F2] px-3 py-2.5">
-                <div className="text-xs font-medium text-[#8E8883]">测评步骤</div>
-                <div className="mt-0.5 text-lg font-bold text-[#2D2C2B] tabular-nums">
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center sm:gap-2.5">
+              <div className="min-w-0 rounded-[18px] bg-[#F9F4F2] px-2 py-2.5 sm:px-3">
+                <div className="text-[11px] font-medium text-[#8E8883] sm:text-xs">
+                  测评步骤
+                </div>
+                <div className="mt-0.5 text-base font-bold text-[#2D2C2B] tabular-nums sm:text-lg">
                   4 步
                 </div>
               </div>
-              <div className="rounded-[18px] bg-[#F9F4F2] px-3 py-2.5">
-                <div className="text-xs font-medium text-[#8E8883]">安全减重上限</div>
-                <div className="mt-0.5 text-lg font-bold text-[#01A652] tabular-nums">
+              <div className="min-w-0 rounded-[18px] bg-[#F9F4F2] px-2 py-2.5 sm:px-3">
+                <div className="text-[11px] font-medium text-[#8E8883] sm:text-xs">
+                  安全减重上限
+                </div>
+                <div className="mt-0.5 text-base font-bold text-[#01A652] tabular-nums sm:text-lg">
                   0.75 kg/周
                 </div>
               </div>
-              <div className="rounded-[18px] bg-[#F9F4F2] px-3 py-2.5">
-                <div className="text-xs font-medium text-[#8E8883]">模拟渠道</div>
-                <div className="mt-0.5 text-lg font-bold text-[#2D2C2B]">
+              <div className="min-w-0 rounded-[18px] bg-[#F9F4F2] px-2 py-2.5 sm:px-3">
+                <div className="text-[11px] font-medium text-[#8E8883] sm:text-xs">
+                  模拟渠道
+                </div>
+                <div className="mt-0.5 text-sm font-bold text-[#2D2C2B] sm:text-lg">
                   微信/支付宝/卡
                 </div>
               </div>
@@ -362,8 +368,8 @@ export function HomeShowcase() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="rounded-[18px] bg-[#FFF7D6] p-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="min-w-0 rounded-[18px] bg-[#FFF7D6] p-4 text-center sm:text-left">
                         <div className="text-xs font-medium text-[#9A5B00]">
                           每日推荐摄入
                         </div>
@@ -372,7 +378,7 @@ export function HomeShowcase() {
                         </div>
                         <div className="text-xs text-[#65615E]">kcal / 天</div>
                       </div>
-                      <div className="rounded-[18px] bg-[#E6F6FF] p-4">
+                      <div className="min-w-0 rounded-[18px] bg-[#E6F6FF] p-4 text-center sm:text-left">
                         <div className="text-xs font-medium text-[#0066A6]">
                           蛋白质目标
                         </div>
@@ -381,7 +387,7 @@ export function HomeShowcase() {
                         </div>
                         <div className="text-xs text-[#65615E]">占比 30%</div>
                       </div>
-                      <div className="rounded-[18px] bg-[#E7F7EE] p-4">
+                      <div className="min-w-0 rounded-[18px] bg-[#E7F7EE] p-4 text-center sm:text-left">
                         <div className="text-xs font-medium text-[#01753A]">
                           护关节替换
                         </div>

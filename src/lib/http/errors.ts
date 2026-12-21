@@ -52,13 +52,60 @@ export function formatZodError(error: ZodError): Record<string, unknown> {
   };
 }
 
-export async function parseJsonBody(request: Request): Promise<unknown> {
+export const MAX_JSON_BODY_BYTES = 64 * 1024; // 64KB
+
+export async function readLimitedBodyText(request: Request): Promise<string> {
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_JSON_BODY_BYTES) {
+      throw new ApiError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "Request body exceeds 64KB limit.",
+      );
+    }
+  }
+
   let rawText: string;
   try {
     rawText = await request.text();
   } catch {
     throw new ApiError(400, "INVALID_BODY", "Unable to read request body.");
   }
+
+  if (Buffer.byteLength(rawText, "utf8") > MAX_JSON_BODY_BYTES) {
+    throw new ApiError(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "Request body exceeds 64KB limit.",
+    );
+  }
+
+  return rawText;
+}
+
+export function assertJsonContentTypeIfNonEmpty(
+  request: Request,
+  rawText: string,
+): void {
+  if (!rawText.trim()) {
+    return;
+  }
+
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (!contentType.includes("application/json")) {
+    throw new ApiError(
+      415,
+      "UNSUPPORTED_MEDIA_TYPE",
+      "Content-Type must be application/json.",
+    );
+  }
+}
+
+export async function parseJsonBody(request: Request): Promise<unknown> {
+  const rawText = await readLimitedBodyText(request);
+  assertJsonContentTypeIfNonEmpty(request, rawText);
 
   if (!rawText.trim()) {
     return {};

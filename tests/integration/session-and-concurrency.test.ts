@@ -11,6 +11,7 @@ import {
   PATCH as patchStepRoute,
 } from "@/app/api/v1/sessions/[sessionId]/steps/[stepKey]/route";
 import { POST as submitSessionRoute } from "@/app/api/v1/sessions/[sessionId]/submit/route";
+import { GET as getResultRoute } from "@/app/api/v1/sessions/[sessionId]/result/route";
 
 const db = await checkDatabaseAvailability();
 const createdUserIds: string[] = [];
@@ -289,7 +290,7 @@ describe.skipIf(!db.available)(
       const staleState = await getSession(session.sessionId);
       expect(staleState.json.isStale).toBe(true);
 
-      // DELETE step undo
+      // DELETE step undo -> session & GET /result both report isStale=true
       const del = await deleteStep(session.sessionId, "activity_safety");
       expect(del.res.status).toBe(200);
       expect(del.json.deleted).toBe(true);
@@ -297,6 +298,21 @@ describe.skipIf(!db.available)(
       const afterDelete = await getSession(session.sessionId);
       const stepsAfter = afterDelete.json.steps as Record<string, unknown>;
       expect("activity_safety" in stepsAfter).toBe(false);
+      expect(afterDelete.json.isStale).toBe(true);
+
+      const resultAfterDelete = await getResultRoute(
+        new Request(
+          `http://localhost:3000/api/v1/sessions/${session.sessionId}/result`,
+          { method: "GET" },
+        ),
+        { params: Promise.resolve({ sessionId: session.sessionId }) },
+      );
+      expect(resultAfterDelete.status).toBe(200);
+      const resultJson = (await resultAfterDelete.json()) as Record<
+        string,
+        unknown
+      >;
+      expect(resultJson.isStale).toBe(true);
     });
 
     it("rejects invalid payloads and cross-step contradictions with HTTP 400/422", async () => {

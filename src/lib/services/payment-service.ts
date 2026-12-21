@@ -33,12 +33,12 @@ export function verifyPaymentSignatureIfRequired(
     return;
   }
 
-  const secret = process.env.MOCK_PAYMENT_SECRET;
+  const secret = process.env.MOCK_PAYMENT_SECRET?.trim();
   if (!secret) {
     throw new ApiError(
       500,
       "PAYMENT_SIGNATURE_MISCONFIGURED",
-      "Payment signature verification is enabled but MOCK_PAYMENT_SECRET is not set.",
+      "Payment signature verification is enabled but MOCK_PAYMENT_SECRET is empty or not set.",
     );
   }
 
@@ -214,6 +214,14 @@ export async function processSimulatedPayment(
       const existingEvent = await tx.paymentEvent.findUnique({
         where: { idempotencyKey: effectiveIdempotencyKey },
       });
+
+      if (existingEvent && existingEvent.sessionId !== input.sessionId) {
+        throw new ApiError(
+          409,
+          "IDEMPOTENCY_KEY_CONFLICT",
+          "Idempotency key has already been used by another session.",
+        );
+      }
 
       const subscriptionForReplay = existingEvent?.subscriptionId
         ? await tx.subscription.findUnique({

@@ -7,7 +7,9 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  CloudOff,
   Loader2,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -16,6 +18,14 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  cmToFeetInches,
+  feetInchesToCm,
+  getGentleBmiInsight,
+  kgToLbs,
+  lbsToKg,
+  round1,
+} from "@/lib/domain/unit-conversion";
 import type {
   PatchStepResultDto,
   SessionStateDto,
@@ -38,6 +48,8 @@ const STEPS: { key: StepKey; label: string; short: string }[] = [
   { key: "activity_safety", label: "运动与护关节", short: "护关节" },
   { key: "confirm", label: "确认生成", short: "确认" },
 ];
+
+type SyncStatus = "idle" | "syncing" | "saved" | "error";
 
 interface ProfileForm {
   gender: Gender;
@@ -71,72 +83,73 @@ interface UndoAction {
   previousPayload: Record<string, unknown> | null;
 }
 
-function round1(val: number): number {
-  return Math.round(val * 10) / 10;
+interface LocalDraft {
+  steps: Partial<Record<StepKey, Record<string, unknown>>>;
+  updatedAt: number;
 }
 
-function cmToFeetInches(cm: number): { feet: number; inches: number } {
-  const totalInches = cm / 2.54;
-  const feet = Math.floor(totalInches / 12);
-  const inches = round1(totalInches - feet * 12);
-  if (inches >= 12) {
-    return { feet: feet + 1, inches: 0 };
+function getDraftStorageKey(sid: string): string {
+  return `arkon_assess_draft_${sid}`;
+}
+
+function readLocalDraft(sid: string): LocalDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(getDraftStorageKey(sid));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LocalDraft;
+    if (parsed && typeof parsed === "object" && parsed.steps) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage read errors (e.g. private browsing restrictions)
   }
-  return { feet, inches };
+  return null;
 }
 
-function kgToLbs(kg: number): number {
-  return round1(kg / 0.45359237);
+function writeLocalDraft(
+  sid: string,
+  steps: Partial<Record<StepKey, Record<string, unknown>>>,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const draft: LocalDraft = { steps, updatedAt: Date.now() };
+    window.localStorage.setItem(getDraftStorageKey(sid), JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
-function feetInchesToCm(feet: number, inches: number): number {
-  return round1((feet * 12 + inches) * 2.54);
+function clearLocalDraft(sid: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(getDraftStorageKey(sid));
+  } catch {
+    // Ignore storage errors
+  }
 }
 
-function lbsToKg(lbs: number): number {
-  return round1(lbs * 0.45359237);
-}
-
-function getGentleBmiInsight(bmi: number | null) {
-  if (bmi === null || !Number.isFinite(bmi) || bmi <= 0) {
+function toPatchableBodyPayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  if (
+    payload.unitSystem === "imperial" &&
+    typeof payload.heightCm === "number" &&
+    typeof payload.weightKg === "number" &&
+    typeof payload.targetWeightKg === "number" &&
+    typeof payload.age === "number"
+  ) {
+    const fi = cmToFeetInches(payload.heightCm);
     return {
-      label: "输入身高与体重后实时预览",
-      tone: "bg-[#F2ECE8] text-[#65615E]",
-      note: "我们仅用 BMI 作为温和的基线参考，不会给出焦虑评判。",
-      percent: 50,
+      unitSystem: "imperial",
+      age: Math.round(payload.age),
+      heightFeet: fi.feet,
+      heightInches: fi.inches,
+      weightLbs: kgToLbs(payload.weightKg),
+      targetWeightLbs: kgToLbs(payload.targetWeightKg),
     };
   }
-  const percent = Math.max(5, Math.min(95, ((bmi - 15) / 22) * 100));
-  if (bmi < 18.5) {
-    return {
-      label: "偏轻区间",
-      tone: "bg-[#E6F6FF] text-[#0066A6]",
-      note: "当前体重偏轻，建议优先关注营养均衡与力量储备，循序渐进提升体能。",
-      percent,
-    };
-  }
-  if (bmi < 25) {
-    return {
-      label: "健康区间",
-      tone: "bg-[#E7F7EE] text-[#01753A]",
-      note: "很棒的身体基础！接下来只需温和调整日常节奏与饮食结构。",
-      percent,
-    };
-  }
-  if (bmi < 30) {
-    return {
-      label: "温和调整区间",
-      tone: "bg-[#FFF7D6] text-[#9A5B00]",
-      note: "我们可以通过每周不超过 0.75 kg 的安全速率稳步减脂，轻松无压力。",
-      percent,
-    };
-  }
-  return {
-    label: "护关节优先区间",
-    tone: "bg-[#FFF4E5] text-[#B8630B]",
-    note: "我们将优先为你匹配低冲击、护关节的运动节奏与可持续热量方案。",
-    percent,
-  };
+  return payload;
 }
 
 interface AssessmentWizardProps {
@@ -152,9 +165,6 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
 
-  const [stepVersions, setStepVersions] = useState<
-    Partial<Record<StepKey, number>>
-  >({});
   const [savedSnapshots, setSavedSnapshots] = useState<
     Partial<Record<StepKey, Record<string, unknown>>>
   >({});
@@ -188,18 +198,47 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
   });
   const [email, setEmail] = useState("");
 
-  // UI status state
-  const [saving, setSaving] = useState(false);
+  // Async sync & UI state
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const [syncMessage, setSyncMessage] = useState<string>("实时云端保存");
+  const [failedStepKeys, setFailedStepKeys] = useState<StepKey[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [saveBadge, setSaveBadge] = useState<string>("实时云端保存");
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictBanner, setConflictBanner] = useState<string | null>(null);
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
 
+  // Refs for non-blocking background sync queue (avoid stale closures)
+  const sessionIdRef = useRef<string | null>(initialSessionId ?? null);
+  const stepVersionsRef = useRef<Partial<Record<StepKey, number>>>({});
+  const savedSnapshotsRef = useRef<
+    Partial<Record<StepKey, Record<string, unknown>>>
+  >({});
   const clientSeqRef = useRef<number>(1);
+  const activeSyncCountRef = useRef<number>(0);
+  const stepChainRef = useRef<Partial<Record<StepKey, Promise<boolean>>>>({});
+  const failedPayloadsRef = useRef<
+    Partial<Record<StepKey, Record<string, unknown>>>
+  >({});
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const updateSavedSnapshot = useCallback(
+    (stepKey: StepKey, payload: Record<string, unknown> | null) => {
+      const next = { ...savedSnapshotsRef.current };
+      if (payload === null) {
+        delete next[stepKey];
+      } else {
+        next[stepKey] = payload;
+      }
+      savedSnapshotsRef.current = next;
+      setSavedSnapshots(next);
+      if (sessionIdRef.current) {
+        writeLocalDraft(sessionIdRef.current, next);
+      }
+    },
+    [],
+  );
 
   const applyStepPayloadToLocalState = useCallback(
     (stepKey: StepKey, payload: Record<string, unknown>) => {
@@ -210,7 +249,12 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
           setProfile({ gender: g, goal });
         }
       } else if (stepKey === "body_metrics") {
-        const bm = payload as unknown as Partial<NormalizedBodyMetrics>;
+        const bm = payload as unknown as Partial<NormalizedBodyMetrics> & {
+          heightFeet?: number;
+          heightInches?: number;
+          weightLbs?: number;
+          targetWeightLbs?: number;
+        };
         if (
           typeof bm.age === "number" &&
           typeof bm.heightCm === "number" &&
@@ -233,6 +277,28 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
             heightInches: String(fi.inches),
             weightLbs: String(kgToLbs(bm.weightKg)),
             targetWeightLbs: String(kgToLbs(bm.targetWeightKg)),
+          });
+        } else if (
+          bm.unitSystem === "imperial" &&
+          typeof bm.age === "number" &&
+          typeof bm.heightFeet === "number" &&
+          typeof bm.heightInches === "number" &&
+          typeof bm.weightLbs === "number" &&
+          typeof bm.targetWeightLbs === "number"
+        ) {
+          setUnitSystem("imperial");
+          setImperialForm({
+            age: String(bm.age),
+            heightFeet: String(bm.heightFeet),
+            heightInches: String(bm.heightInches),
+            weightLbs: String(bm.weightLbs),
+            targetWeightLbs: String(bm.targetWeightLbs),
+          });
+          setMetricForm({
+            age: String(bm.age),
+            heightCm: String(feetInchesToCm(bm.heightFeet, bm.heightInches)),
+            weightKg: String(lbsToKg(bm.weightLbs)),
+            targetWeightKg: String(lbsToKg(bm.targetWeightLbs)),
           });
         }
       } else if (stepKey === "activity_safety") {
@@ -259,11 +325,192 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
     [],
   );
 
+  const refreshSyncBadge = useCallback(() => {
+    const failedKeys = Object.keys(failedPayloadsRef.current) as StepKey[];
+    setFailedStepKeys(failedKeys);
+    if (activeSyncCountRef.current > 0) {
+      setSyncStatus("syncing");
+      setSyncMessage("同步中…");
+    } else if (failedKeys.length > 0) {
+      setSyncStatus("error");
+      setSyncMessage("同步失败（点此重试）");
+    } else {
+      setSyncStatus("saved");
+      setSyncMessage("已云端保存");
+    }
+  }, []);
+
+  const executeStepPatch = useCallback(
+    async (
+      sid: string,
+      stepKey: StepKey,
+      payload: Record<string, unknown>,
+    ): Promise<boolean> => {
+      activeSyncCountRef.current += 1;
+      refreshSyncBadge();
+
+      const expectedVersion = stepVersionsRef.current[stepKey] ?? 0;
+      const seq = clientSeqRef.current++;
+
+      try {
+        const res = await fetch(
+          `/api/v1/sessions/${sid}/steps/${stepKey}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              payload,
+              expectedVersion,
+              clientSeq: seq,
+            }),
+          },
+        );
+
+        const body = await res.json();
+
+        if (res.status === 409) {
+          const latestStep = body?.error?.details?.latestStep as
+            | StepResponseSnapshotDto
+            | null
+            | undefined;
+          if (latestStep) {
+            stepVersionsRef.current = {
+              ...stepVersionsRef.current,
+              [stepKey]: latestStep.version,
+            };
+            updateSavedSnapshot(stepKey, latestStep.payload);
+            applyStepPayloadToLocalState(stepKey, latestStep.payload);
+            clientSeqRef.current = Math.max(
+              clientSeqRef.current,
+              latestStep.clientSeq + 1,
+            );
+          }
+          delete failedPayloadsRef.current[stepKey];
+          setConflictBanner(
+            "检测到你在其他窗口更新过这一步，已自动同步服务端最新版本。",
+          );
+          return false;
+        }
+
+        if (!res.ok) {
+          failedPayloadsRef.current[stepKey] = payload;
+          setFormError(
+            body?.error?.message ?? "该步骤后台同步校验未通过，请检查输入。",
+          );
+          return false;
+        }
+
+        const result = body as PatchStepResultDto;
+        stepVersionsRef.current = {
+          ...stepVersionsRef.current,
+          [stepKey]: result.step.version,
+        };
+        updateSavedSnapshot(stepKey, result.step.payload);
+        delete failedPayloadsRef.current[stepKey];
+        return true;
+      } catch {
+        failedPayloadsRef.current[stepKey] = payload;
+        return false;
+      } finally {
+        activeSyncCountRef.current = Math.max(
+          0,
+          activeSyncCountRef.current - 1,
+        );
+        refreshSyncBadge();
+      }
+    },
+    [applyStepPayloadToLocalState, refreshSyncBadge, updateSavedSnapshot],
+  );
+
+  // Enqueue background PATCH serialized per stepKey (different steps run in parallel)
+  const enqueueStepSync = useCallback(
+    (stepKey: StepKey, payload: Record<string, unknown>): Promise<boolean> => {
+      const sid = sessionIdRef.current;
+      if (!sid) return Promise.resolve(false);
+
+      const prev = stepChainRef.current[stepKey] ?? Promise.resolve(true);
+      const next = prev
+        .catch(() => false)
+        .then(() => executeStepPatch(sid, stepKey, payload));
+      stepChainRef.current[stepKey] = next;
+      return next;
+    },
+    [executeStepPatch],
+  );
+
+  const enqueueStepDelete = useCallback(
+    (stepKey: StepKey): Promise<boolean> => {
+      const sid = sessionIdRef.current;
+      if (!sid) return Promise.resolve(false);
+
+      const prev = stepChainRef.current[stepKey] ?? Promise.resolve(true);
+      const next = prev
+        .catch(() => false)
+        .then(async () => {
+          activeSyncCountRef.current += 1;
+          refreshSyncBadge();
+          try {
+            const res = await fetch(
+              `/api/v1/sessions/${sid}/steps/${stepKey}`,
+              { method: "DELETE" },
+            );
+            if (res.ok) {
+              const nextVersions = { ...stepVersionsRef.current };
+              delete nextVersions[stepKey];
+              stepVersionsRef.current = nextVersions;
+              delete failedPayloadsRef.current[stepKey];
+              return true;
+            }
+            return false;
+          } catch {
+            return false;
+          } finally {
+            activeSyncCountRef.current = Math.max(
+              0,
+              activeSyncCountRef.current - 1,
+            );
+            refreshSyncBadge();
+          }
+        });
+      stepChainRef.current[stepKey] = next;
+      return next;
+    },
+    [refreshSyncBadge],
+  );
+
+  const retryFailedSyncs = useCallback(async (): Promise<boolean> => {
+    const entries = Object.entries(failedPayloadsRef.current) as [
+      StepKey,
+      Record<string, unknown>,
+    ][];
+    if (entries.length === 0) return true;
+    setFormError(null);
+    const results = await Promise.all(
+      entries.map(([key, payload]) => enqueueStepSync(key, payload)),
+    );
+    return results.every(Boolean);
+  }, [enqueueStepSync]);
+
+  const flushAllPendingSyncs = useCallback(async (): Promise<boolean> => {
+    const inflight = Object.values(stepChainRef.current).filter(
+      Boolean,
+    ) as Promise<boolean>[];
+    if (inflight.length > 0) {
+      await Promise.allSettled(inflight);
+    }
+    if (Object.keys(failedPayloadsRef.current).length > 0) {
+      return retryFailedSyncs();
+    }
+    return true;
+  }, [retryFailedSyncs]);
+
   const hydrateFromSession = useCallback(
     (state: SessionStateDto) => {
+      sessionIdRef.current = state.sessionId;
       setSessionId(state.sessionId);
-      setStepVersions(state.stepVersions ?? {});
-      setSavedSnapshots(state.steps ?? {});
+      stepVersionsRef.current = { ...(state.stepVersions ?? {}) };
+      savedSnapshotsRef.current = { ...(state.steps ?? {}) };
+      setSavedSnapshots({ ...(state.steps ?? {}) });
 
       let maxSeq = 0;
       if (state.stepDetails) {
@@ -282,13 +529,29 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
         }
       }
 
-      // Restore user's furthest step
+      // Merge any unsynced localStorage draft steps not yet persisted on server
+      const draft = readLocalDraft(state.sessionId);
+      if (draft?.steps) {
+        for (const s of STEPS) {
+          if (!state.steps?.[s.key] && draft.steps[s.key]) {
+            const draftPayload = draft.steps[s.key]!;
+            applyStepPayloadToLocalState(s.key, draftPayload);
+            updateSavedSnapshot(s.key, draftPayload);
+            const patchPayload =
+              s.key === "body_metrics"
+                ? toPatchableBodyPayload(draftPayload)
+                : draftPayload;
+            void enqueueStepSync(s.key, patchPayload);
+          }
+        }
+      }
+
       const restoredIdx = STEPS.findIndex((s) => s.key === state.currentStep);
       if (restoredIdx >= 0) {
         setStepIndex(restoredIdx);
       }
     },
-    [applyStepPayloadToLocalState],
+    [applyStepPayloadToLocalState, enqueueStepSync, updateSavedSnapshot],
   );
 
   const createFreshSession = useCallback(async () => {
@@ -297,9 +560,14 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       throw new Error("无法创建测评会话，请检查数据库连接。");
     }
     const created = (await res.json()) as { sessionId: string };
+    sessionIdRef.current = created.sessionId;
     setSessionId(created.sessionId);
-    setStepVersions({});
+    stepVersionsRef.current = {};
+    savedSnapshotsRef.current = {};
     setSavedSnapshots({});
+    failedPayloadsRef.current = {};
+    setFailedStepKeys([]);
+    stepChainRef.current = {};
     clientSeqRef.current = 1;
     setStepIndex(0);
     return created.sessionId;
@@ -321,7 +589,8 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
             const state = (await res.json()) as SessionStateDto;
             if (!cancelled) {
               hydrateFromSession(state);
-              setSaveBadge("已自动恢复上次进度");
+              setSyncStatus("saved");
+              setSyncMessage("已自动恢复上次进度");
             }
             return;
           }
@@ -329,7 +598,8 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
 
         if (!cancelled) {
           await createFreshSession();
-          setSaveBadge("新测评已准备就绪");
+          setSyncStatus("idle");
+          setSyncMessage("实时云端保存");
         }
       } catch (err) {
         if (!cancelled) {
@@ -350,7 +620,6 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
     };
   }, [initialSessionId, hydrateFromSession, createFreshSession]);
 
-  // Clean up undo timer on unmount
   useEffect(() => {
     return () => {
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
@@ -418,7 +687,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       const h = Number(metricForm.heightCm);
       const w = Number(metricForm.weightKg);
       const tw = Number(metricForm.targetWeightKg);
-      const fi = Number.isFinite(h) && h > 0 ? cmToFeetInches(h) : { feet: 5, inches: 5 };
+      const fi =
+        Number.isFinite(h) && h > 0
+          ? cmToFeetInches(h)
+          : { feet: 5, inches: 5 };
       setImperialForm({
         age: metricForm.age,
         heightFeet: String(fi.feet),
@@ -455,175 +727,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
     }, 8000);
   }
 
-  async function saveStep(
-    stepKey: StepKey,
-    payload: Record<string, unknown>,
-    options?: { skipUndoToast?: boolean },
-  ): Promise<boolean> {
-    if (!sessionId) return false;
-
-    setSaving(true);
-    setFormError(null);
-    setConflictBanner(null);
-    setSaveBadge("正在保存...");
-
-    const expectedVersion = stepVersions[stepKey] ?? 0;
-    const seq = clientSeqRef.current++;
-    const previousPayload = savedSnapshots[stepKey] ?? null;
-
-    try {
-      const res = await fetch(
-        `/api/v1/sessions/${sessionId}/steps/${stepKey}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            payload,
-            expectedVersion,
-            clientSeq: seq,
-          }),
-        },
-      );
-
-      const body = await res.json();
-
-      if (res.status === 409) {
-        const latestStep = body?.error?.details?.latestStep as
-          | StepResponseSnapshotDto
-          | null
-          | undefined;
-        if (latestStep) {
-          setStepVersions((prev) => ({
-            ...prev,
-            [stepKey]: latestStep.version,
-          }));
-          setSavedSnapshots((prev) => ({
-            ...prev,
-            [stepKey]: latestStep.payload,
-          }));
-          applyStepPayloadToLocalState(stepKey, latestStep.payload);
-          clientSeqRef.current = Math.max(
-            clientSeqRef.current,
-            latestStep.clientSeq + 1,
-          );
-        }
-        setConflictBanner(
-          "检测到你在其他窗口更新过这一步，已自动为你同步服务端最新版本，确认后再次点击继续即可。",
-        );
-        setSaveBadge("已同步最新版本");
-        return false;
-      }
-
-      if (!res.ok) {
-        setFormError(
-          body?.error?.message ?? "该步骤数据校验未通过，请检查输入范围。",
-        );
-        setSaveBadge("需要检查输入");
-        return false;
-      }
-
-      const result = body as PatchStepResultDto;
-      setStepVersions((prev) => ({
-        ...prev,
-        [stepKey]: result.step.version,
-      }));
-      setSavedSnapshots((prev) => ({
-        ...prev,
-        [stepKey]: result.step.payload,
-      }));
-      setSaveBadge("已自动保存");
-
-      if (!options?.skipUndoToast) {
-        const stepLabel =
-          STEPS.find((s) => s.key === stepKey)?.label ?? "当前步骤";
-        showUndoBar({
-          stepKey,
-          label: `已保存「${stepLabel}」`,
-          previousPayload,
-        });
-      }
-
-      return true;
-    } catch {
-      setFormError("网络请求失败，请检查网络后重试。");
-      setSaveBadge("保存失败");
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleUndo() {
-    if (!undoAction || !sessionId || saving) return;
-    const action = undoAction;
-    setUndoAction(null);
-
-    if (action.previousPayload === null) {
-      // Step did not exist before -> DELETE step
-      setSaving(true);
-      try {
-        const res = await fetch(
-          `/api/v1/sessions/${sessionId}/steps/${action.stepKey}`,
-          { method: "DELETE" },
-        );
-        if (res.ok) {
-          setStepVersions((prev) => {
-            const next = { ...prev };
-            delete next[action.stepKey];
-            return next;
-          });
-          setSavedSnapshots((prev) => {
-            const next = { ...prev };
-            delete next[action.stepKey];
-            return next;
-          });
-          const targetIdx = STEPS.findIndex((s) => s.key === action.stepKey);
-          if (targetIdx >= 0) {
-            setDirection(-1);
-            setStepIndex(targetIdx);
-          }
-          setSaveBadge("已撤销该步保存");
-        }
-      } finally {
-        setSaving(false);
-      }
-    } else {
-      // Restore prior snapshot via PATCH (convert stored normalized imperial body_metrics back to input schema)
-      applyStepPayloadToLocalState(action.stepKey, action.previousPayload);
-      let restorePayload: Record<string, unknown> = action.previousPayload;
-      if (
-        action.stepKey === "body_metrics" &&
-        action.previousPayload.unitSystem === "imperial" &&
-        typeof action.previousPayload.heightCm === "number" &&
-        typeof action.previousPayload.weightKg === "number" &&
-        typeof action.previousPayload.targetWeightKg === "number" &&
-        typeof action.previousPayload.age === "number"
-      ) {
-        const fi = cmToFeetInches(action.previousPayload.heightCm);
-        restorePayload = {
-          unitSystem: "imperial",
-          age: Math.round(action.previousPayload.age),
-          heightFeet: fi.feet,
-          heightInches: fi.inches,
-          weightLbs: kgToLbs(action.previousPayload.weightKg),
-          targetWeightLbs: kgToLbs(action.previousPayload.targetWeightKg),
-        };
-      }
-      const ok = await saveStep(action.stepKey, restorePayload, {
-        skipUndoToast: true,
-      });
-      if (ok) {
-        const targetIdx = STEPS.findIndex((s) => s.key === action.stepKey);
-        if (targetIdx >= 0) {
-          setDirection(-1);
-          setStepIndex(targetIdx);
-        }
-        setSaveBadge("已恢复上一次填写内容");
-      }
-    }
-  }
-
-  function buildCurrentStepPayload(
+  function buildAndValidateStepPayload(
     stepKey: StepKey,
   ): Record<string, unknown> | null {
     if (stepKey === "profile") {
@@ -648,9 +752,26 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
           setFormError("请填写完整的有效数字。");
           return null;
         }
+        const roundedAge = Math.round(age);
+        if (roundedAge < 16 || roundedAge > 90) {
+          setFormError("年龄需在 16 至 90 岁之间。");
+          return null;
+        }
+        if (heightCm < 120 || heightCm > 230) {
+          setFormError("身高需在 120 至 230 cm 之间。");
+          return null;
+        }
+        if (weightKg < 30 || weightKg > 250) {
+          setFormError("当前体重需在 30 至 250 kg 之间。");
+          return null;
+        }
+        if (targetWeightKg < 30 || targetWeightKg > 250) {
+          setFormError("目标体重需在 30 至 250 kg 之间。");
+          return null;
+        }
         return {
           unitSystem: "metric",
-          age: Math.round(age),
+          age: roundedAge,
           heightCm,
           weightKg,
           targetWeightKg,
@@ -672,9 +793,38 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
         setFormError("请填写完整的有效数字。");
         return null;
       }
+      const roundedAge = Math.round(age);
+      if (roundedAge < 16 || roundedAge > 90) {
+        setFormError("年龄需在 16 至 90 岁之间。");
+        return null;
+      }
+      if (
+        heightFeet < 3 ||
+        heightFeet > 7 ||
+        heightInches < 0 ||
+        heightInches >= 12
+      ) {
+        setFormError("英制身高需在 3–7 英尺且英寸在 0–11.9 之间。");
+        return null;
+      }
+      const convertedH = feetInchesToCm(Math.round(heightFeet), heightInches);
+      const convertedW = lbsToKg(weightLbs);
+      const convertedTw = lbsToKg(targetWeightLbs);
+      if (convertedH < 120 || convertedH > 230) {
+        setFormError("换算后的身高需在 120 至 230 cm 之间。");
+        return null;
+      }
+      if (convertedW < 30 || convertedW > 250) {
+        setFormError("换算后的当前体重需在 30 至 250 kg 之间。");
+        return null;
+      }
+      if (convertedTw < 30 || convertedTw > 250) {
+        setFormError("换算后的目标体重需在 30 至 250 kg 之间。");
+        return null;
+      }
       return {
         unitSystem: "imperial",
-        age: Math.round(age),
+        age: roundedAge,
         heightFeet: Math.round(heightFeet),
         heightInches,
         weightLbs,
@@ -690,46 +840,123 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       };
     }
 
+    const trimmedEmail = email.trim();
+    if (
+      trimmedEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
+    ) {
+      setFormError("邮箱格式不正确，留空也可直接生成报告。");
+      return null;
+    }
+
     return {
-      email: email.trim() || undefined,
+      email: trimmedEmail || undefined,
       acceptedTerms: true,
     };
   }
 
-  async function handleNextStep() {
+  // 0ms optimistic step transition + localStorage backup + silent background PATCH
+  function handleNextStep() {
     const currentStep = STEPS[stepIndex];
     if (!currentStep) return;
+
+    setFormError(null);
+    setConflictBanner(null);
 
     if (currentStep.key === "body_metrics" && crossStepHint) {
       setFormError(crossStepHint);
       return;
     }
 
-    const payload = buildCurrentStepPayload(currentStep.key);
+    const payload = buildAndValidateStepPayload(currentStep.key);
     if (!payload) return;
 
-    const ok = await saveStep(currentStep.key, payload);
-    if (!ok) return;
+    const previousPayload = savedSnapshotsRef.current[currentStep.key] ?? null;
 
+    // 1. Optimistically persist to local state & localStorage immediately
+    updateSavedSnapshot(currentStep.key, payload);
+
+    // 2. Show non-blocking instant Undo bar
+    showUndoBar({
+      stepKey: currentStep.key,
+      label: `已保存「${currentStep.label}」`,
+      previousPayload,
+    });
+
+    // 3. Fire silent background cloud sync (never blocks transition)
+    void enqueueStepSync(currentStep.key, payload);
+
+    // 4. Transition immediately in 0ms
     if (stepIndex < STEPS.length - 1) {
       setDirection(1);
       setStepIndex((i) => i + 1);
     }
   }
 
-  async function handleSubmitAll() {
-    if (!sessionId || submitting) return;
-    setSubmitting(true);
+  function handleUndo() {
+    if (!undoAction || !sessionId) return;
+    const action = undoAction;
+    setUndoAction(null);
     setFormError(null);
 
+    const targetIdx = STEPS.findIndex((s) => s.key === action.stepKey);
+    if (targetIdx >= 0) {
+      setDirection(-1);
+      setStepIndex(targetIdx);
+    }
+
+    if (action.previousPayload === null) {
+      updateSavedSnapshot(action.stepKey, null);
+      void enqueueStepDelete(action.stepKey);
+    } else {
+      applyStepPayloadToLocalState(action.stepKey, action.previousPayload);
+      updateSavedSnapshot(action.stepKey, action.previousPayload);
+      const restorePayload =
+        action.stepKey === "body_metrics"
+          ? toPatchableBodyPayload(action.previousPayload)
+          : action.previousPayload;
+      void enqueueStepSync(action.stepKey, restorePayload);
+    }
+  }
+
+  async function handleSubmitAll() {
+    if (!sessionId || submitting) return;
+    setFormError(null);
+    setConflictBanner(null);
+
+    const confirmPayload = buildAndValidateStepPayload("confirm");
+    if (!confirmPayload) return;
+
+    setSubmitting(true);
     try {
-      // Save optional confirm step first
-      const confirmPayload = buildCurrentStepPayload("confirm");
-      if (confirmPayload) {
-        const saved = await saveStep("confirm", confirmPayload, {
-          skipUndoToast: true,
-        });
-        if (!saved) return;
+      // Ensure confirm step is synced along with any prior in-flight or failed steps
+      updateSavedSnapshot("confirm", confirmPayload);
+      void enqueueStepSync("confirm", confirmPayload);
+
+      // Ensure core 3 steps have been synced even if user jumped via top stepper
+      for (const coreKey of [
+        "profile",
+        "body_metrics",
+        "activity_safety",
+      ] as StepKey[]) {
+        if (
+          !stepVersionsRef.current[coreKey] &&
+          !stepChainRef.current[coreKey] &&
+          savedSnapshotsRef.current[coreKey]
+        ) {
+          const snap = savedSnapshotsRef.current[coreKey]!;
+          const patchPayload =
+            coreKey === "body_metrics" ? toPatchableBodyPayload(snap) : snap;
+          void enqueueStepSync(coreKey, patchPayload);
+        }
+      }
+
+      const allSynced = await flushAllPendingSyncs();
+      if (!allSynced) {
+        setFormError(
+          "部分步骤尚未成功同步至云端，请检查输入或点击上方重试后再生成报告。",
+        );
+        return;
       }
 
       const res = await fetch(`/api/v1/sessions/${sessionId}/submit`, {
@@ -737,7 +964,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       });
       const body = await res.json();
 
-      if (res.status === 422 && Array.isArray(body?.error?.details?.missingSteps)) {
+      if (
+        res.status === 422 &&
+        Array.isArray(body?.error?.details?.missingSteps)
+      ) {
         const missing = body.error.details.missingSteps as StepKey[];
         const firstMissingIdx = STEPS.findIndex((s) => s.key === missing[0]);
         if (firstMissingIdx >= 0) {
@@ -755,6 +985,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
         return;
       }
 
+      clearLocalDraft(sessionId);
       router.push(`/result/${sessionId}`);
     } catch {
       setFormError("网络请求异常，请重试。");
@@ -767,6 +998,9 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
     if (resetting) return;
     setResetting(true);
     try {
+      if (sessionIdRef.current) {
+        clearLocalDraft(sessionIdRef.current);
+      }
       await createFreshSession();
       setProfile({ gender: "female", goal: "lose_weight" });
       setUnitSystem("metric");
@@ -786,7 +1020,8 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       setConflictBanner(null);
       setFormError(null);
       setResetModalOpen(false);
-      setSaveBadge("已开启全新测评");
+      setSyncStatus("idle");
+      setSyncMessage("已开启全新测评");
     } finally {
       setResetting(false);
     }
@@ -832,10 +1067,30 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1 rounded-full bg-[#E7F7EE] px-3 py-1 text-[11px] font-semibold text-[#01753A] sm:inline-flex">
-              <CheckCircle2 className="h-3 w-3" />
-              {saveBadge}
-            </span>
+            {syncStatus === "error" ? (
+              <button
+                type="button"
+                onClick={() => void retryFailedSyncs()}
+                className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F0] px-3 py-1 text-[11px] font-semibold text-[#B83B37] transition-colors hover:bg-[#FFE0E0]"
+              >
+                <CloudOff className="h-3 w-3" />
+                {syncMessage}
+                {failedStepKeys.length > 0 && (
+                  <RefreshCw className="ml-0.5 h-3 w-3" />
+                )}
+              </button>
+            ) : syncStatus === "syncing" ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7D6] px-3 py-1 text-[11px] font-semibold text-[#9A5B00]">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                {syncMessage}
+              </span>
+            ) : (
+              <span className="hidden items-center gap-1 rounded-full bg-[#E7F7EE] px-3 py-1 text-[11px] font-semibold text-[#01753A] sm:inline-flex">
+                <CheckCircle2 className="h-3 w-3" />
+                {syncMessage}
+              </span>
+            )}
+
             <button
               type="button"
               onClick={() => setResetModalOpen(true)}
@@ -1570,7 +1825,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
         <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#F2ECE8] pt-6">
           <button
             type="button"
-            disabled={stepIndex === 0 || saving || submitting}
+            disabled={stepIndex === 0 || submitting}
             onClick={() => {
               setDirection(-1);
               setStepIndex((i) => Math.max(0, i - 1));
@@ -1585,26 +1840,16 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
           {stepIndex < STEPS.length - 1 ? (
             <button
               type="button"
-              disabled={saving}
               onClick={handleNextStep}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98]"
             >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  保存中...
-                </>
-              ) : (
-                <>
-                  保存并继续
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
+              下一步
+              <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
             <button
               type="button"
-              disabled={submitting || saving}
+              disabled={submitting}
               onClick={handleSubmitAll}
               className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-8 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98] disabled:opacity-60"
             >

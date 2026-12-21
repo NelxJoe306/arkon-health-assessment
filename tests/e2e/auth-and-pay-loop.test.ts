@@ -324,5 +324,132 @@ describe.skipIf(!db.available)(
       expect(validSig.res.status).toBe(201);
       expect(validSig.json.paymentMethod).toBe("credit_card");
     });
+
+    it("rejects reusing the same idempotencyKey across different sessions with 409 IDEMPOTENCY_KEY_CONFLICT", async () => {
+      const s1 = await createSubmittedSession();
+      const s2 = await createSubmittedSession();
+      const sharedKey = `cross-session:${crypto.randomUUID()}`;
+
+      const first = await postPay({
+        sessionId: s1.sessionId,
+        paymentMethod: "wechat",
+        planCode: "monthly_4w",
+        idempotencyKey: sharedKey,
+      });
+      expect(first.res.status).toBe(201);
+
+      const second = await postPay({
+        sessionId: s2.sessionId,
+        paymentMethod: "wechat",
+        planCode: "monthly_4w",
+        idempotencyKey: sharedKey,
+      });
+      expect(second.res.status).toBe(409);
+      const errObj = second.json.error as { code: string };
+      expect(errObj.code).toBe("IDEMPOTENCY_KEY_CONFLICT");
+    });
+
+    it("blocks cross-session Cookie access with 403 SESSION_FORBIDDEN while allowing whitelisted demo sessions", async () => {
+      const sessionA = await createSubmittedSession();
+      const sessionB = await createSubmittedSession();
+
+      // Cookie from sessionA trying to read sessionB -> 403
+      const forbiddenResult = await fetchResult(sessionB.sessionId, "", {
+        cookie: `arkon_session_id=${sessionA.sessionId}`,
+      });
+      expect(forbiddenResult.res.status).toBe(403);
+      expect((forbiddenResult.json.error as { code: string }).code).toBe(
+        "SESSION_FORBIDDEN",
+      );
+
+      // Cookie from sessionA trying to pay for sessionB -> 403
+      const forbiddenPay = await postPay(
+        {
+          sessionId: sessionB.sessionId,
+          paymentMethod: "wechat",
+          planCode: "trial_1w",
+          idempotencyKey: `forbid:${crypto.randomUUID()}`,
+        },
+        { cookie: `arkon_session_id=${sessionA.sessionId}` },
+      );
+      expect(forbiddenPay.res.status).toBe(403);
+
+      // Same cookie accessing whitelisted demo sessions (seeded in CI) -> allowed (200)
+      const demoPaid = await fetchResult(
+        "11111111-1111-4111-8111-111111111111",
+        "",
+        { cookie: `arkon_session_id=${sessionA.sessionId}` },
+      );
+      expect(demoPaid.res.status).toBe(200);
+      expect(demoPaid.json.tier).toBe("PAID");
+
+      const demoFree = await fetchResult(
+        "22222222-2222-4222-8222-222222222222",
+        "",
+        { cookie: `arkon_session_id=${sessionA.sessionId}` },
+      );
+      expect(demoFree.res.status).toBe(200);
+      expect(demoFree.json.tier).toBe("FREE");
+    });
+
+    it("handles renewing an already-ACTIVE subscription with a NEW idempotencyKey while keeping exactly 1 ACTIVE subscription", async () => {
+      const { sessionId, userId } = await createSubmittedSession();
+
+      const first = await postPay({
+        sessionId,
+        paymentMethod: "wechat",
+        planCode: "trial_1w",
+        idempotencyKey: `renew-1:${crypto.randomUUID()}`,
+      });
+      expect(first.res.status).toBe(201);
+      const firstExp = new Date(
+        (first.json.subscription as { expiresAt: string }).expiresAt,
+      ).getTime();
+
+      const second = await postPay({
+        sessionId,
+        paymentMethod: "alipay",
+        planCode: "monthly_4w",
+        idempotencyKey: `renew-2:${crypto.randomUUID()}`,
+      });
+      expect(second.res.status).toBe(201);
+      expect(second.json.idempotentReplay).toBe(false);
+      const secondExp = new Date(
+        (second.json.subscription as { expiresAt: string }).expiresAt,
+      ).getTime();
+      expect(secondExp).toBeGreaterThan(firstExp);
+
+      const prisma = getTestPrisma();
+      const activeSubs = await prisma.subscription.findMany({
+        where: { userId, status: "ACTIVE" },
+      });
+      expect(activeSubs).toHaveLength(1);
+    });
+
+    it("rejects >64KB payload with 413 and non-JSON Content-Type with 415", async () => {
+      const { sessionId } = await createSubmittedSession();
+
+      // 415 Unsupported Media Type
+      const nonJsonReq = new Request("http://localhost:3000/pay", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ sessionId }),
+      });
+      const res415 = await payRoute(nonJsonReq);
+      expect(res415.status).toBe(415);
+
+      // 413 Payload Too Large (> 64KB)
+      const hugeBody = JSON.stringify({
+        sessionId,
+        idempotencyKey: "x".repeat(70 * 1024),
+      });
+      const hugeReq = new Request("http://localhost:3000/pay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: hugeBody,
+      });
+      const res413 = await payRoute(hugeReq);
+      expect(res413.status).toBe(413);
+    });
   },
 );

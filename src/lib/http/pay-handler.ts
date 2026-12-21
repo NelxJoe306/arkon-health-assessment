@@ -1,9 +1,12 @@
 import {
   ApiError,
+  assertJsonContentTypeIfNonEmpty,
   formatZodError,
   handleRouteError,
   jsonOk,
+  readLimitedBodyText,
 } from "@/lib/http/errors";
+import { assertSessionAccess } from "@/lib/http/session-access";
 import {
   processSimulatedPayment,
   verifyPaymentSignatureIfRequired,
@@ -12,12 +15,8 @@ import { payRequestSchema } from "@/lib/validation/schemas";
 
 export async function handlePayPost(request: Request) {
   try {
-    let rawBody: string;
-    try {
-      rawBody = await request.text();
-    } catch {
-      throw new ApiError(400, "INVALID_BODY", "Unable to read request body.");
-    }
+    const rawBody = await readLimitedBodyText(request);
+    assertJsonContentTypeIfNonEmpty(request, rawBody);
 
     verifyPaymentSignatureIfRequired(
       rawBody,
@@ -40,6 +39,8 @@ export async function handlePayPost(request: Request) {
         formatZodError(parsed.error),
       );
     }
+
+    assertSessionAccess(parsed.data.sessionId, request);
 
     const { httpStatus, data } = await processSimulatedPayment(parsed.data);
     return jsonOk(data, httpStatus);

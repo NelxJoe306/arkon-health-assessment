@@ -629,6 +629,11 @@ export async function submitSessionAssessment(
   sessionId: string,
 ): Promise<{ httpStatus: 200 | 201; data: SubmitAssessmentResultDto }> {
   return prisma.$transaction(async (tx) => {
+    // Serialize concurrent submissions for the same session to prevent duplicate snapshots
+    await tx.$queryRaw`
+      SELECT id FROM assessment_sessions WHERE id = ${sessionId}::uuid FOR UPDATE
+    `;
+
     const session = await tx.assessmentSession.findUnique({
       where: { id: sessionId },
       include: {

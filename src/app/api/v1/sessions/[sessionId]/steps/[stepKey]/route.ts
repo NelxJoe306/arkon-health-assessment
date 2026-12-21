@@ -5,6 +5,7 @@ import {
   jsonOk,
   parseJsonBody,
 } from "@/lib/http/errors";
+import { assertSessionAccess } from "@/lib/http/session-access";
 import {
   deleteSessionStep,
   upsertSessionStep,
@@ -28,6 +29,8 @@ export async function PATCH(
     if (!parsedId.success) {
       throw new ApiError(400, "INVALID_SESSION_ID", "Invalid sessionId format.");
     }
+
+    assertSessionAccess(parsedId.data, request);
 
     const parsedStepKey = stepKeySchema.safeParse(stepKey);
     if (!parsedStepKey.success) {
@@ -64,7 +67,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ sessionId: string; stepKey: string }> },
 ) {
   try {
@@ -74,6 +77,8 @@ export async function DELETE(
     if (!parsedId.success) {
       throw new ApiError(400, "INVALID_SESSION_ID", "Invalid sessionId format.");
     }
+
+    assertSessionAccess(parsedId.data, request);
 
     const parsedStepKey = stepKeySchema.safeParse(stepKey);
     if (!parsedStepKey.success) {
