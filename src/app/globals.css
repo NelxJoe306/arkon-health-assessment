@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --hs-cream: #F9F4F2;
+  --hs-sand: #F2ECE8;
+  --hs-surface: #FFFFFF;
+  --hs-border: #E8DFD9;
+  --hs-charcoal: #2D2C2B;
+  --hs-stone: #65615E;
+  --hs-taupe: #8E8883;
+  --hs-orange: #FF7E1D;
+  --hs-orange-hover: #E86B0D;
+  --hs-blue: #0061EF;
+  --hs-blue-hover: #0052CC;
+  --hs-yellow: #FFCE00;
+  --hs-sky: #00A4FF;
+  --hs-sage: #01A652;
+  --hs-lavender: #9E65C6;
+  --hs-caution: #E58A2B;
+  --hs-coral: #D9534F;
+}
+
+@layer base {
+  html {
+    background-color: var(--hs-cream);
+    color: var(--hs-charcoal);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--hs-cream);
+    color: var(--hs-charcoal);
+    font-family:
+      "Plus Jakarta Sans",
+      "Avenir Next",
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      system-ui,
+      -apple-system,
+      sans-serif;
+    line-height: 1.6;
+  }
+}
+
+.hs-card-shadow {
+  box-shadow: 0 8px 30px rgba(45, 44, 43, 0.06);
+}
+
+.hs-card-shadow-lg {
+  box-shadow: 0 18px 48px rgba(45, 44, 43, 0.08);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

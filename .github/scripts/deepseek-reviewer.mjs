@@ -147,7 +147,9 @@ async function listPaginated(path, token, maxPages = 10) {
   return items;
 }
 
-async function callDeepSeek({ apiKey, model, systemPrompt, userPrompt }) {
+async function callDeepSeek({ apiKey, model, systemPrompt, userPrompt, maxTokens }) {
+  const resolvedMaxTokens =
+    maxTokens ?? (model.includes('reasoner') ? 1600 : 500);
   const response = await fetch(DEEPSEEK_API_URL, {
     method: 'POST',
     headers: {
@@ -157,6 +159,7 @@ async function callDeepSeek({ apiKey, model, systemPrompt, userPrompt }) {
     body: JSON.stringify({
       model,
       temperature: 0.2,
+      max_tokens: resolvedMaxTokens,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
@@ -261,13 +264,13 @@ async function runPrReview({ apiKey, model }) {
       '本次 PR 仅包含被自动过滤的 lockfile、静态资源或构建产物变更，无需要审查的源码 diff。';
   } else {
     const systemPrompt = [
-      '你是一位严谨的资深全栈与安全代码审查工程师，请使用简洁、结构化的中文输出 PR 评审报告。',
-      '必须严格按以下四个二级标题输出（每节只写有价值的发现；若无问题则明确写“未发现明显问题”）：',
-      '## 1. P0 缺陷与安全',
-      '## 2. 并发与数据一致性',
-      '## 3. API 与校验',
-      '## 4. 测试与可维护性',
-      '要求：指出具体文件名与关键逻辑，给出可执行修复建议；不要复述 diff，不要空泛客套。',
+      '你是一位严谨、直截了当的资深代码审查工程师，请用简要、高可读的中文输出 PR 评审。',
+      '请严格遵循以下紧凑格式（全文控制在 250–350 字以内）：',
+      '1. 首行给出结论：`结论：✅ LGTM` 或 `结论：⚠️ 建议修改（一句话说明核心原因）`。',
+      '2. 仅列出真正需要处理的 **P0 / P1 问题**（重点关注安全、并发与数据一致性、API 校验、测试缺口），最多 5 条；无明显问题直接写「- 无阻断问题」。',
+      '   每条格式：`- **[P0/P1]** \`文件名:行号\` — 问题是什么 → 怎么改`（每条 1–2 句）。',
+      '3. 如有次要优化，最多附 2 条简短「补充建议」；没有则省略。',
+      '禁止：复述 diff、贴超过 3 行的代码块、空泛客套、为没问题的维度凑字数。',
     ].join('\n');
 
     const userPrompt = [
@@ -279,7 +282,13 @@ async function runPrReview({ apiKey, model }) {
       diffText,
     ].join('\n');
 
-    reviewBody = await callDeepSeek({ apiKey, model, systemPrompt, userPrompt });
+    reviewBody = await callDeepSeek({
+      apiKey,
+      model,
+      systemPrompt,
+      userPrompt,
+      maxTokens: model.includes('reasoner') ? 1600 : 500,
+    });
   }
 
   const metaNotes = [
@@ -355,14 +364,12 @@ async function runIssueTriage({ apiKey, model }) {
     : rawBody || '(未提供正文)';
 
   const systemPrompt = [
-    '你是一位高效的研发分诊（Triage）助手，请根据 Issue 标题与正文使用简洁、结构化的中文输出分诊建议。',
-    '必须严格按以下三个二级标题输出：',
-    '## 1. 类型建议',
-    '从 `bug`、`enhancement`、`question`、`docs` 中选择一个最匹配的主类型（可附 1 个次类型），并用一句话说明理由。',
-    '## 2. 可能涉及模块',
-    '列出可能涉及的前端/后端/API/测试/CI 模块及排查方向。',
-    '## 3. 复现与核查清单',
-    '给出 3-6 条 Markdown 勾选框（`- [ ]`）核查项，帮助作者或开发者快速补充信息、复现问题或确认验收边界。',
+    '你是一位高效的研发分诊助手，请用简要、可读的中文输出 Issue 分诊结果（全文控制在 150–200 字以内）。',
+    '严格按以下三项紧凑输出：',
+    '- **类型**：从 `bug`、`enhancement`、`question`、`docs` 中选 1 个主类型，附半句理由。',
+    '- **涉及模块**：1 行列出最可能涉及的模块或排查方向。',
+    '- **核查清单**：最多 3 条简短 Markdown 勾选框（`- [ ]`），每条不超过 25 字。',
+    '禁止复述 Issue 原文，禁止空泛客套。',
   ].join('\n');
 
   const userPrompt = [
@@ -372,7 +379,13 @@ async function runIssueTriage({ apiKey, model }) {
     issueBody,
   ].join('\n');
 
-  const triageBody = await callDeepSeek({ apiKey, model, systemPrompt, userPrompt });
+  const triageBody = await callDeepSeek({
+    apiKey,
+    model,
+    systemPrompt,
+    userPrompt,
+    maxTokens: model.includes('reasoner') ? 1200 : 350,
+  });
 
   const commentBody = [
     ISSUE_COMMENT_MARKER,

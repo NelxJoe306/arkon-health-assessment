@@ -12,6 +12,7 @@ next-env.d.ts
 build/
 dist/
 coverage/
+*.tsbuildinfo
 
 # Environment variables
 .env
@@ -37,3 +38,4 @@ pnpm-debug.log*
 Thumbs.db
 *.swp
 *.swo
+.neon
