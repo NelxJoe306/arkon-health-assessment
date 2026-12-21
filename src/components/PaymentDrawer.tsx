@@ -23,6 +23,7 @@ import {
 interface PaymentDrawerProps {
   open: boolean;
   sessionId: string;
+  initialPlanCode?: PlanCode;
   onClose: () => void;
   onSuccess: (response: PayResponseDto) => void;
 }
@@ -145,10 +146,17 @@ function MockQrCode({ accentColor }: { accentColor: string }) {
 export function PaymentDrawer({
   open,
   sessionId,
+  initialPlanCode = "monthly_4w",
   onClose,
   onSuccess,
 }: PaymentDrawerProps) {
-  const [selectedPlan, setSelectedPlan] = useState<PlanCode>("monthly_4w");
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode>(initialPlanCode);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedPlan(initialPlanCode);
+    }
+  }, [open, initialPlanCode]);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("wechat");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

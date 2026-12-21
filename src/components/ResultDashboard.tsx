@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   CalendarCheck2,
+  Check,
   CheckCircle2,
   Dumbbell,
   Flame,
@@ -12,22 +14,31 @@ import {
   Lock,
   RefreshCw,
   Shield,
+  ShieldCheck,
   Sparkles,
   Unlock,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ForecastChart } from "@/components/ForecastChart";
-import { CalmCelebrationArt } from "@/components/HeadspaceArtwork";
+import {
+  AlipayIcon,
+  CalmCelebrationArt,
+  CreditCardIcon,
+  SunOrbLogo,
+  WechatPayIcon,
+} from "@/components/HeadspaceArtwork";
 import { PaymentDrawer } from "@/components/PaymentDrawer";
 import type { BmiCategory } from "@/lib/domain/health-engine";
 import { PAYMENT_METHOD_CATALOG, PLAN_CATALOG } from "@/lib/domain/plans";
 import type { AssessmentResultDto } from "@/lib/domain/result-dto";
 import type { PayResponseDto } from "@/lib/services/payment-service";
-import type {
-  Goal,
-  Sensitivity,
-  WorkoutEnvironment,
+import {
+  PLAN_CODES,
+  type Goal,
+  type PlanCode,
+  type Sensitivity,
+  type WorkoutEnvironment,
 } from "@/lib/validation/schemas";
 
 const BMI_LABELS: Record<BmiCategory, { label: string; tone: string }> = {
@@ -73,6 +84,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode>("monthly_4w");
   const [recomputing, setRecomputing] = useState(false);
   const [unlockToast, setUnlockToast] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<number>(1);
@@ -304,15 +316,8 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
                 ))}
               </div>
               <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B] sm:text-3xl">
-                你的专属健康基线已生成
+                你的健康评估报告
               </h1>
-            </div>
-          </div>
-
-          <div className="text-left sm:text-right">
-            <div className="text-xs text-[#8E8883]">算法版本</div>
-            <div className="text-sm font-semibold text-[#65615E] tabular-nums">
-              {result.algorithmVersion}
             </div>
           </div>
         </div>
@@ -342,7 +347,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
               {result.summary.currentWeightKg.toFixed(1)}{" "}
               <span className="text-base font-medium text-[#8E8883]">kg</span>
             </div>
-            <div className="mt-1 text-xs text-[#8E8883]">已归一化为公制基线</div>
+            <div className="mt-1 text-xs text-[#8E8883]">当前测量值</div>
           </div>
 
           <div className="rounded-[22px] bg-[#F9F4F2] p-5">
@@ -368,9 +373,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
             <div className="mt-2 text-3xl font-bold text-[#2D2C2B] tabular-nums">
               {result.summary.bmrKcal.toLocaleString()}
             </div>
-            <div className="mt-1 text-xs text-[#8E8883]">
-              kcal / 天（Mifflin-St Jeor）
-            </div>
+            <div className="mt-1 text-xs text-[#8E8883]">千卡 / 天</div>
           </div>
         </div>
 
@@ -389,64 +392,341 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
 
       {/* Tier-specific Body */}
       {result.tier === "FREE" ? (
-        <section className="mt-8 space-y-6">
-          <div className="rounded-[32px] border border-[#E8DFD9] bg-white p-6 hs-card-shadow-lg sm:p-8">
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7D6] px-3.5 py-1 text-xs font-semibold text-[#9A5B00]">
-                  <Lock className="h-3.5 w-3.5 text-[#FF7E1D]" />
-                  完整定制模块待解锁
-                </span>
-                <h2 className="mt-3 text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                  {result.lockedPreview.headline}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#65615E]">
-                  {result.lockedPreview.subheadline}
+        <section className="mt-8">
+          <div className="overflow-hidden rounded-[32px] border border-[#E8DFD9] bg-gradient-to-br from-[#FFF8EE] via-[#FFFDF9] to-[#F4F9FF] p-6 hs-card-shadow-lg sm:p-9">
+            {/* Editorial Warm Header */}
+            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#FFF0D4] hs-card-shadow">
+                  <SunOrbLogo className="h-10 w-10" />
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7D6] px-3 py-1 text-xs font-semibold text-[#9A5B00]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#FF7E1D]" />
+                    专属完整方案已生成
+                  </span>
+                  <h2 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B] sm:text-[28px]">
+                    你的专属计划已就绪
+                  </h2>
+                  <p className="mt-1 text-sm text-[#65615E]">
+                    解锁后即可查看完整饮食搭配、每周变化趋势和 7 天护关节课表。
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Visual Preview Benefit Cards (Static illustrative graphics only, zero protected data) */}
+            <div className="mt-7 grid gap-4 md:grid-cols-3">
+              {/* Benefit 1: Nutrition & Macros */}
+              <div className="flex flex-col justify-between rounded-[24px] border border-[#E8DFD9]/90 bg-white/95 p-5 hs-card-shadow">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#2D2C2B]">
+                      每日饮食与热量
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7D6] px-2.5 py-0.5 text-[11px] font-semibold text-[#9A5B00]">
+                      <Lock className="h-3 w-3" />
+                      待解锁
+                    </span>
+                  </div>
+
+                  {/* Static illustrative 3-color macro ratio bar */}
+                  <div className="mt-4 rounded-[16px] bg-[#F9F4F2] p-3.5">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#8E8883]">
+                      <span>每日推荐摄入</span>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[#FF7E1D]">
+                        专属配比
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex h-3 w-full gap-1 overflow-hidden rounded-full bg-white p-0.5">
+                      <span className="h-full w-[32%] rounded-full bg-[#FF7E1D]" />
+                      <span className="h-full w-[43%] rounded-full bg-[#00A4FF]" />
+                      <span className="h-full w-[25%] rounded-full bg-[#01A652]" />
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-[#65615E]">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#FF7E1D]" />
+                        蛋白
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#00A4FF]" />
+                        碳水
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#01A652]" />
+                        优质脂肪
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mt-3.5 text-xs leading-relaxed text-[#65615E]">
+                  算好每天该吃多少、怎么搭配，不极端节食。
                 </p>
               </div>
 
+              {/* Benefit 2: Weekly Trend Curve */}
+              <div className="flex flex-col justify-between rounded-[24px] border border-[#E8DFD9]/90 bg-white/95 p-5 hs-card-shadow">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#2D2C2B]">
+                      每周变化趋势图
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#0066A6]">
+                      <Lock className="h-3 w-3" />
+                      待解锁
+                    </span>
+                  </div>
+
+                  {/* Static illustrative smooth trend SVG (no real numbers) */}
+                  <div className="mt-4 rounded-[16px] bg-[#F9F4F2] px-3.5 py-3">
+                    <svg
+                      viewBox="0 0 200 62"
+                      fill="none"
+                      aria-hidden="true"
+                      className="h-[58px] w-full"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="previewCurveFill"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#FF7E1D"
+                            stopOpacity="0.24"
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor="#FF7E1D"
+                            stopOpacity="0"
+                          />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M12 16 C64 18, 122 36, 188 46 L188 58 L12 58 Z"
+                        fill="url(#previewCurveFill)"
+                      />
+                      <path
+                        d="M12 16 C64 18, 122 36, 188 46"
+                        stroke="#FF7E1D"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                      <circle
+                        cx="12"
+                        cy="16"
+                        r="4.5"
+                        fill="#FFFFFF"
+                        stroke="#FF7E1D"
+                        strokeWidth="2.5"
+                      />
+                      <circle
+                        cx="104"
+                        cy="30"
+                        r="3.5"
+                        fill="#FFFFFF"
+                        stroke="#FF7E1D"
+                        strokeWidth="2"
+                      />
+                      <circle cx="188" cy="46" r="5" fill="#01A652" />
+                    </svg>
+                    <div className="flex items-center justify-between text-[10px] font-medium text-[#8E8883]">
+                      <span>起点</span>
+                      <span>温和过渡</span>
+                      <span className="font-semibold text-[#01753A]">
+                        目标达成
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mt-3.5 text-xs leading-relaxed text-[#65615E]">
+                  看清每周稳步变化节奏与预计达标时间。
+                </p>
+              </div>
+
+              {/* Benefit 3: 7-Day Joint-Friendly Plan */}
+              <div className="flex flex-col justify-between rounded-[24px] border border-[#E8DFD9]/90 bg-white/95 p-5 hs-card-shadow">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#2D2C2B]">
+                      7 天护关节课表
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F4EEFA] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B3A91]">
+                      <Lock className="h-3 w-3" />
+                      待解锁
+                    </span>
+                  </div>
+
+                  {/* Static illustrative Mon-Sun pill schedule */}
+                  <div className="mt-4 rounded-[16px] bg-[#F9F4F2] p-3.5">
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                      {[
+                        { day: "一", type: "train" },
+                        { day: "二", type: "cardio" },
+                        { day: "三", type: "train" },
+                        { day: "四", type: "rest" },
+                        { day: "五", type: "train" },
+                        { day: "六", type: "cardio" },
+                        { day: "日", type: "rest" },
+                      ].map((item) => (
+                        <div
+                          key={item.day}
+                          className="flex flex-col items-center gap-1.5"
+                        >
+                          <span className="text-[10px] font-semibold text-[#8E8883]">
+                            {item.day}
+                          </span>
+                          <span
+                            className={`h-7 w-full rounded-full ${
+                              item.type === "train"
+                                ? "bg-[#FF7E1D]"
+                                : item.type === "cardio"
+                                  ? "bg-[#00A4FF]"
+                                  : "bg-[#9E65C6]/55"
+                            }`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-[#65615E]">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#FF7E1D]" />
+                        力量
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#00A4FF]" />
+                        有氧
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#9E65C6]/70" />
+                        拉伸恢复
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mt-3.5 text-xs leading-relaxed text-[#65615E]">
+                  避开敏感关节，按你的场景定制低冲击动作。
+                </p>
+              </div>
+            </div>
+
+            {/* 3 Transparent Upfront Plan Cards */}
+            <div className="mt-8">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#8E8883]">
+                  选择适合你的计划周期
+                </span>
+                <span className="text-xs font-medium text-[#65615E]">
+                  选中即可直接解锁
+                </span>
+              </div>
+
+              <div
+                className="mt-3 grid gap-3 sm:grid-cols-3"
+                role="radiogroup"
+                aria-label="选择解锁套餐"
+              >
+                {PLAN_CODES.map((code) => {
+                  const plan = PLAN_CATALOG[code];
+                  const isSelected = selectedPlan === code;
+                  const totalYuan = (plan.amountCents / 100).toFixed(0);
+                  const dailyYuan = (
+                    plan.amountCents /
+                    100 /
+                    plan.durationDays
+                  ).toFixed(2);
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setSelectedPlan(code)}
+                      className={`relative flex flex-col justify-between rounded-[24px] border p-5 text-left transition-all ${
+                        isSelected
+                          ? "border-[#FF7E1D] bg-white ring-2 ring-[#FF7E1D]/25 hs-card-shadow"
+                          : "border-[#E8DFD9] bg-white/80 hover:border-[#D3C6BE] hover:bg-white"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#8E8883] tabular-nums">
+                            {plan.durationDays} 天完整权限
+                          </span>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                              isSelected
+                                ? "border-transparent bg-[#FF7E1D] text-white"
+                                : "border-[#D3C6BE] bg-white"
+                            }`}
+                          >
+                            {isSelected && <Check className="h-3 w-3" />}
+                          </span>
+                        </div>
+
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className="text-base font-bold text-[#2D2C2B]">
+                            {plan.name}
+                          </span>
+                          {plan.badge && (
+                            <span className="rounded-full bg-[#FFF7D6] px-2.5 py-0.5 text-[10px] font-bold text-[#9A5B00]">
+                              {plan.badge}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-baseline justify-between gap-2 border-t border-[#F2ECE8] pt-3">
+                        <span className="text-2xl font-bold text-[#2D2C2B] tabular-nums">
+                          ¥{totalYuan}
+                        </span>
+                        <span className="text-xs font-medium text-[#65615E] tabular-nums">
+                          约 ¥{dailyYuan} / 天
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Primary Linked CTA + Trust Footer */}
+            <div className="mt-7 flex flex-col items-center">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0061EF] px-8 py-4 text-base font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98]"
+                className="inline-flex w-full max-w-md items-center justify-center gap-2 rounded-full bg-[#0061EF] px-8 py-4 text-base font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98] hs-card-shadow"
               >
-                立即解锁完整方案
+                <span className="tabular-nums">
+                  立即解锁完整方案 · ¥
+                  {(PLAN_CATALOG[selectedPlan].amountCents / 100).toFixed(0)}
+                </span>
+                <ArrowRight className="h-4 w-4" />
               </button>
-            </div>
 
-            <div className="mt-7 grid gap-4 md:grid-cols-3">
-              {[
-                {
-                  title: "每日精准热量与宏量配比",
-                  desc: "包含 TDEE、每日推荐摄入、热量差额与蛋白质 / 碳水 / 脂肪克数拆解。",
-                  bg: "bg-[#FFF7D6]/60",
-                },
-                {
-                  title: "逐周体重收敛预测曲线",
-                  desc: "基于安全周速率封顶算法，给出每一周的温和预估体重与预计达标日期。",
-                  bg: "bg-[#E6F6FF]/60",
-                },
-                {
-                  title: "7 天护关节替换训练周计划",
-                  desc: "按你的训练场景与关节敏感部位，定制低冲击替代动作与组数指导。",
-                  bg: "bg-[#F4EEFA]/70",
-                },
-              ].map((card) => (
-                <div
-                  key={card.title}
-                  className={`rounded-[22px] border border-[#E8DFD9]/80 p-5 ${card.bg}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#2D2C2B]">
-                      {card.title}
-                    </span>
-                    <Lock className="h-4 w-4 text-[#8E8883]" />
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[#65615E]">
-                    {card.desc}
-                  </p>
-                </div>
-              ))}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium text-[#65615E]">
+                <span className="inline-flex items-center gap-1.5">
+                  <WechatPayIcon className="h-4 w-4" />
+                  <AlipayIcon className="h-4 w-4" />
+                  <CreditCardIcon className="h-4 w-4" />
+                  支持微信 / 支付宝 / 信用卡
+                </span>
+                <span className="hidden text-[#D3C6BE] sm:inline">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#01A652]" />
+                  透明订阅 · 随时可取消
+                </span>
+                <span className="hidden text-[#D3C6BE] sm:inline">·</span>
+                <span className="text-[#8E8883]">
+                  当前为演示体验，不会产生真实扣款
+                </span>
+              </div>
             </div>
           </div>
         </section>
@@ -696,6 +976,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
       <PaymentDrawer
         open={drawerOpen}
         sessionId={sessionId}
+        initialPlanCode={selectedPlan}
         onClose={() => setDrawerOpen(false)}
         onSuccess={handlePaymentSuccess}
       />
