@@ -1,5 +1,7 @@
 # Arkon Health Assessment — 智能健康与运动评估系统
 
+[![CI](https://github.com/NelxJoe306/arkon-health-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/NelxJoe306/arkon-health-assessment/actions/workflows/ci.yml)
+
 > 睿迄科技（Arkon Tech）全栈工程挑战交付项目：基于 **Next.js 15 (App Router) + TypeScript + Prisma 6 + PostgreSQL 16 + Tailwind CSS v4 + Framer Motion + Vitest** 构建的在线健康评估、安全热量/护关节训练计划生成与多渠道模拟支付闭环系统。
 
 ---
@@ -19,15 +21,16 @@
 
 ## 2. 线上演示与预置测试会话
 
-- **线上预览地址**：`<!-- 待部署后填入：https://your-deployment-url.vercel.app -->`
-- **GitHub 仓库**：`https://github.com/NelxJoe306/arkon-health-assessment`
+- **线上预览首页**：https://arkon-health-assessment-skwe.vercel.app/
+- **4 步在线测评**：https://arkon-health-assessment-skwe.vercel.app/assess （或全新免费会话：https://arkon-health-assessment-skwe.vercel.app/assess?fresh=1）
+- **GitHub 仓库**：https://github.com/NelxJoe306/arkon-health-assessment
 
 项目通过 `prisma/seed.ts` 预置了两个**永不过期**的固定演示会话，便于评审直接对比「免费脱敏态」与「会员解锁态」：
 
-| 演示身份 | `sessionId` | 预设状态 | 直接访问路径 |
+| 演示身份 | `sessionId` | 预设状态 | 线上直达链接 |
 | :--- | :--- | :--- | :--- |
-| **付费会员演示（永不过期）** | `11111111-1111-4111-8111-111111111111` | 完整 4 步测评 + `ACTIVE` 订阅（`wechat` 支付，有效期至 `2099-12-31T23:59:59.000Z`） | `/result/11111111-1111-4111-8111-111111111111` |
-| **免费用户演示（未付费）** | `22222222-2222-4222-8222-222222222222` | 完整 4 步测评、无有效订阅，可直接体验免费脱敏结果与三渠道模拟解锁 | `/result/22222222-2222-4222-8222-222222222222` |
+| **付费会员演示（永不过期）** | `11111111-1111-4111-8111-111111111111` | 完整 4 步测评 + `ACTIVE` 订阅（`wechat` 支付，有效期至 `2099-12-31T23:59:59.000Z`） | https://arkon-health-assessment-skwe.vercel.app/result/11111111-1111-4111-8111-111111111111 |
+| **免费用户演示（未付费）** | `22222222-2222-4222-8222-222222222222` | 完整 4 步测评、无有效订阅，可直接体验免费脱敏结果与三渠道模拟解锁 | https://arkon-health-assessment-skwe.vercel.app/result/22222222-2222-4222-8222-222222222222 |
 
 ---
 
@@ -141,7 +144,8 @@ erDiagram
 ### 端到端可重放 cURL 示例
 
 ```bash
-BASE_URL="http://localhost:3000"
+# 线上公网地址（本地联调可改为 http://localhost:3000）
+BASE_URL="https://arkon-health-assessment-skwe.vercel.app"
 
 # 1. 创建会话（返回 sessionId 并种 HttpOnly Cookie）
 SESSION_ID=$(curl -s -X POST "$BASE_URL/api/v1/sessions" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).sessionId)")
