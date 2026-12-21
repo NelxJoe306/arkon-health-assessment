@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { markAssessmentCompleted } from "@/components/DemoGateModal";
 import {
   cmToFeetInches,
   feetInchesToCm,
@@ -393,7 +394,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
           }
           delete failedPayloadsRef.current[stepKey];
           setConflictBanner(
-            "检测到你在其他窗口更新过这一步，已自动同步服务端最新版本。",
+            "你在其他窗口更新过这一步，已自动为你同步最新内容。",
           );
           return false;
         }
@@ -1074,6 +1075,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       }
 
       clearLocalDraft(sid);
+      markAssessmentCompleted();
       router.push(`/result/${sid}`);
     } catch {
       setFormError("网络请求异常，请重试。");
@@ -1289,10 +1291,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
               <div className="space-y-7">
                 <div>
                   <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                    先了解一下你的基本目标
+                    你的性别和目标是什么？
                   </h1>
                   <p className="mt-1.5 text-sm text-[#65615E]">
-                    这些信息仅用于 Mifflin-St Jeor 代谢公式和安全热量下限计算。
+                    用于为你匹配合适的每日热量范围。
                   </p>
                 </div>
 
@@ -1415,10 +1417,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                      输入基础身体指标
+                      填写你的身体数据
                     </h1>
                     <p className="mt-1 text-sm text-[#65615E]">
-                      支持公制与英制自由切换，后台将统一换算为公制安全存档。
+                      支持公制和英制随时切换。
                     </p>
                   </div>
 
@@ -1686,10 +1688,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
               <div className="space-y-7">
                 <div>
                   <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                    日常活动与护关节偏好
+                    你的运动习惯与关节情况
                   </h1>
                   <p className="mt-1.5 text-sm text-[#65615E]">
-                    告诉我们你的运动习惯与需要特别呵护的部位，系统会自动为你替换高冲击动作。
+                    有不适的部位请勾选，我们会自动换成更温和的动作。
                   </p>
                 </div>
 
@@ -1836,7 +1838,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                     })}
                   </div>
                   <p className="mt-2.5 text-xs text-[#8E8883]">
-                    提示：无论选择哪项，我们都会为你生成完整可执行的温和替代动作，绝不中断你的计划体验。
+                    没有不适可以直接跳过，系统同样会为你安排循序渐进的计划。
                   </p>
                 </div>
               </div>
@@ -1847,10 +1849,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
               <div className="space-y-6">
                 <div>
                   <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                    确认你的健康档案
+                    核对一下，准备生成计划
                   </h1>
                   <p className="mt-1.5 text-sm text-[#65615E]">
-                    核对以下信息后即可立即生成个性化评估报告，后续也可以随时回来修改并重新计算。
+                    之后随时可以回来修改并重新计算。
                   </p>
                 </div>
 
@@ -1917,8 +1919,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                 <div className="flex items-start gap-2.5 rounded-[18px] bg-[#E7F7EE]/70 px-4 py-3 text-xs leading-relaxed text-[#01753A]">
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    提交后将免费展示你的 BMI 区间、安全目标与基础代谢；如需查看每日热量缺口、逐周曲线与
-                    7 天护关节动作表，可在结果页通过微信支付、支付宝或信用卡模拟解锁。
+                    提交后即可免费查看你的 BMI 评估、基础代谢与安全目标体重。
                   </span>
                 </div>
               </div>

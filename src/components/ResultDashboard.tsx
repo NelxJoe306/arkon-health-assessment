@@ -140,7 +140,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
       <main className="mx-auto flex min-h-[60vh] max-w-5xl flex-col items-center justify-center px-4 py-16">
         <Loader2 className="h-9 w-9 animate-spin text-[#FF7E1D]" />
         <p className="mt-4 text-sm font-medium text-[#65615E]">
-          正在从服务端拉取你的健康评估结果...
+          正在加载你的专属健康报告...
         </p>
       </main>
     );
@@ -195,7 +195,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
               href="/assess?fresh=1"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DFD9] bg-white px-4 py-1.5 text-xs font-semibold text-[#2D2C2B] transition-colors hover:bg-[#F2ECE8] hs-card-shadow"
             >
-              开启全新免费测评
+              重新测一次
             </Link>
           )}
           <span
@@ -243,10 +243,10 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
             <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-[#E58A2B]" />
             <div>
               <div className="text-sm font-bold text-[#8A4A07]">
-                你已修改了测评数据，当前报告为旧版快照
+                你修改了测评信息，当前报告还未更新
               </div>
               <p className="mt-0.5 text-xs text-[#9A5B00]">
-                点击右侧按钮即可按最新填写的身体指标重新计算，不影响已有订阅状态。
+                点右侧按钮即可按最新数据刷新报告。
               </p>
             </div>
           </div>
@@ -304,15 +304,8 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
                 ))}
               </div>
               <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B] sm:text-3xl">
-                你的专属健康基线已生成
+                你的健康评估报告
               </h1>
-            </div>
-          </div>
-
-          <div className="text-left sm:text-right">
-            <div className="text-xs text-[#8E8883]">算法版本</div>
-            <div className="text-sm font-semibold text-[#65615E] tabular-nums">
-              {result.algorithmVersion}
             </div>
           </div>
         </div>
@@ -342,7 +335,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
               {result.summary.currentWeightKg.toFixed(1)}{" "}
               <span className="text-base font-medium text-[#8E8883]">kg</span>
             </div>
-            <div className="mt-1 text-xs text-[#8E8883]">已归一化为公制基线</div>
+            <div className="mt-1 text-xs text-[#8E8883]">当前测量值</div>
           </div>
 
           <div className="rounded-[22px] bg-[#F9F4F2] p-5">
@@ -369,7 +362,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
               {result.summary.bmrKcal.toLocaleString()}
             </div>
             <div className="mt-1 text-xs text-[#8E8883]">
-              kcal / 天（Mifflin-St Jeor）
+              千卡 / 天
             </div>
           </div>
         </div>
