@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { markAssessmentCompleted } from "@/components/DemoGateModal";
+import { NAVBAR_STICKY_TOP_CLASS } from "@/components/Navbar";
 import {
   cmToFeetInches,
   feetInchesToCm,
@@ -1147,7 +1148,9 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
   return (
     <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
       {/* Sticky Step Progress Bar */}
-      <div className="sticky top-[68px] z-20 rounded-[28px] bg-white/95 p-4 backdrop-blur-md hs-card-shadow">
+      <div
+        className={`sticky ${NAVBAR_STICKY_TOP_CLASS} z-20 rounded-[28px] bg-white/95 p-4 backdrop-blur-md hs-card-shadow`}
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-[#FFF7D6] px-3 py-1 text-xs font-bold text-[#9A5B00] tabular-nums">

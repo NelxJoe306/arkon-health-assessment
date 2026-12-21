@@ -302,10 +302,10 @@ export function HomeShowcase() {
           <AnimatePresence mode="wait">
             <motion.div
               key={previewTier}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.22 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
               className="mt-9 grid gap-6 lg:grid-cols-12"
             >
               {/* Left metrics summary in warm cream block */}
