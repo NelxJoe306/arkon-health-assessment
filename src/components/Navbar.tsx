@@ -11,6 +11,8 @@ import { SunOrbLogo } from "@/components/HeadspaceArtwork";
 
 export const PAID_DEMO_SESSION_ID = "11111111-1111-4111-8111-111111111111";
 export const FREE_DEMO_SESSION_ID = "22222222-2222-4222-8222-222222222222";
+/** Sticky offset matching Navbar height (py-4 + h-9 logo ≈ 68px) */
+export const NAVBAR_STICKY_TOP_CLASS = "top-[68px]";
 
 interface NavbarProps {
   activePath?: "home" | "assess" | "result";

@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { SunOrbLogo } from "@/components/HeadspaceArtwork";
 
 export const COMPLETED_ASSESSMENT_KEY = "arkon_has_completed_assessment";
@@ -31,6 +32,43 @@ interface DemoGateModalProps {
 }
 
 export function DemoGateModal({ open, onClose }: DemoGateModalProps) {
+  const primaryActionRef = useRef<HTMLAnchorElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    // Remember previously focused element & lock background scroll
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    // Move focus into dialog primary CTA once mounted
+    const focusTimer = window.setTimeout(() => {
+      primaryActionRef.current?.focus();
+    }, 0);
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+    };
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -39,6 +77,7 @@ export function DemoGateModal({ open, onClose }: DemoGateModalProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="demo-gate-title"
+          aria-describedby="demo-gate-desc"
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -66,16 +105,20 @@ export function DemoGateModal({ open, onClose }: DemoGateModalProps) {
               先测一测你自己的吧
             </h2>
 
-            <p className="mt-2.5 text-sm leading-relaxed text-[#65615E]">
+            <p
+              id="demo-gate-desc"
+              className="mt-2.5 text-sm leading-relaxed text-[#65615E]"
+            >
               你还没有生成自己的健康测评，先花 30 秒完成 4
               步测评，看看属于你的真实结果吧。
             </p>
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse sm:justify-center">
               <Link
+                ref={primaryActionRef}
                 href="/assess"
                 onClick={onClose}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0061EF] px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0061EF] px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0061EF]/40 focus:ring-offset-2 active:scale-[0.98]"
               >
                 前往测评
                 <ArrowRight className="h-4 w-4" />
@@ -83,7 +126,7 @@ export function DemoGateModal({ open, onClose }: DemoGateModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full bg-[#F2ECE8] px-6 py-3.5 text-sm font-bold text-[#65615E] transition-colors hover:bg-[#E8DFD9] hover:text-[#2D2C2B]"
+                className="rounded-full bg-[#F2ECE8] px-6 py-3.5 text-sm font-bold text-[#65615E] transition-colors hover:bg-[#E8DFD9] hover:text-[#2D2C2B] focus:outline-none focus:ring-2 focus:ring-[#2D2C2B]/25 focus:ring-offset-2"
               >
                 退出
               </button>
