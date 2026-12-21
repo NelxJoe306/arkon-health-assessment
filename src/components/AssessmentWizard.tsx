@@ -211,6 +211,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [isPaidSession, setIsPaidSession] = useState(false);
 
   // Refs for non-blocking background session init & sync queue (avoid stale closures)
   const sessionIdRef = useRef<string | null>(initialSessionId ?? null);
@@ -545,6 +546,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
     (state: SessionStateDto) => {
       sessionIdRef.current = state.sessionId;
       setSessionId(state.sessionId);
+      setIsPaidSession(state.subscriptionStatus === "ACTIVE");
 
       const mergedVersions: Partial<Record<StepKey, number>> = {
         ...(state.stepVersions ?? {}),
@@ -1117,8 +1119,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       setConflictBanner(null);
       setFormError(null);
       setResetModalOpen(false);
+      setIsPaidSession(false);
       setSyncStatus("idle");
       setSyncMessage("已开启全新测评");
+      router.replace("/assess?fresh=1");
     } finally {
       setResetting(false);
     }
@@ -1235,6 +1239,21 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
           })}
         </div>
       </div>
+
+      {/* Paid session gentle banner: offer 1-click fresh free session */}
+      {isPaidSession && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#FFCE00]/60 bg-[#FFF7D6] px-4 py-3 text-xs font-medium text-[#7A4915]">
+          <span>
+            当前会话已解锁会员，如需重新体验免费测评与模拟支付，可开启全新免费会话。
+          </span>
+          <a
+            href="/assess?fresh=1"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2D2C2B] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#444240]"
+          >
+            开启全新免费测评
+          </a>
+        </div>
+      )}
 
       {/* Optimistic Lock Conflict Sync Notice */}
       {conflictBanner && (

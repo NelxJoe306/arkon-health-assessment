@@ -9,21 +9,27 @@ const SESSION_COOKIE_NAME = "arkon_session_id";
 export default async function AssessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sessionId?: string }>;
+  searchParams: Promise<{ sessionId?: string; fresh?: string }>;
 }) {
   const [resolvedSearchParams, cookieStore] = await Promise.all([
     searchParams,
     cookies(),
   ]);
 
+  const isFresh = resolvedSearchParams.fresh === "1";
   const querySessionId = resolvedSearchParams.sessionId;
   const cookieSessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const initialSessionId = querySessionId || cookieSessionId || undefined;
+  const initialSessionId = isFresh
+    ? undefined
+    : querySessionId || cookieSessionId || undefined;
 
   return (
     <div className="min-h-screen bg-[#F9F4F2]">
       <Navbar activePath="assess" />
-      <AssessmentWizard initialSessionId={initialSessionId} />
+      <AssessmentWizard
+        key={isFresh ? "fresh" : (initialSessionId ?? "new")}
+        initialSessionId={initialSessionId}
+      />
     </div>
   );
 }

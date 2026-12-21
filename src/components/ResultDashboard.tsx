@@ -189,7 +189,15 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
           修改测评数据
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isPaid && (
+            <Link
+              href="/assess?fresh=1"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DFD9] bg-white px-4 py-1.5 text-xs font-semibold text-[#2D2C2B] transition-colors hover:bg-[#F2ECE8] hs-card-shadow"
+            >
+              开启全新免费测评
+            </Link>
+          )}
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
               isPaid
