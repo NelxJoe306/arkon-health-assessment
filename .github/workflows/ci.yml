@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Typecheck & Test (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: arkon
+          POSTGRES_PASSWORD: arkon_test_password
+          POSTGRES_DB: arkon_health_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U arkon -d arkon_health_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://arkon:arkon_test_password@localhost:5432/arkon_health_test?schema=public
+      TEST_DATABASE_URL: postgresql://arkon:arkon_test_password@localhost:5432/arkon_health_test?schema=public
+      REQUIRE_PAYMENT_SIGNATURE: "false"
+      MOCK_PAYMENT_SECRET: ci-mock-payment-secret
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Apply Prisma migrations
+        run: npx prisma migrate deploy
+
+      - name: Seed demo data
+        run: npx prisma db seed
+
+      - name: Run full Vitest suite (unit + integration + E2E)
+        run: npm test
+
+      - name: Run TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build Next.js application
+        run: npm run build

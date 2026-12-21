@@ -12,6 +12,7 @@ next-env.d.ts
 build/
 dist/
 coverage/
+*.tsbuildinfo
 
 # Environment variables
 .env
