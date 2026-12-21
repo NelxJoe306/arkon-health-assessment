@@ -294,7 +294,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
       )}
 
       {/* Hero Summary Card */}
-      <section className="mt-6 rounded-[32px] border border-[#E8DFD9] bg-white p-6 hs-card-shadow-lg sm:p-8">
+      <section className="mt-6 rounded-[36px] bg-white p-6 hs-card-shadow-lg sm:p-9">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <CalmCelebrationArt className="h-16 w-16 shrink-0" />
@@ -322,58 +322,58 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
           </div>
         </div>
 
-        {/* 4 Core Summary Metrics */}
+        {/* 4 Core Summary Metrics with Headspace Mood-Color Blocks */}
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-[22px] bg-[#F9F4F2] p-5">
+          <div className="rounded-[26px] bg-[#E3F3FF] p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#8E8883]">当前 BMI</span>
+              <span className="text-xs font-bold text-[#0052CC]">当前 BMI</span>
               <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${bmiMeta.tone}`}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${bmiMeta.tone}`}
               >
                 {bmiMeta.label}
               </span>
             </div>
-            <div className="mt-2 text-3xl font-bold text-[#2D2C2B] tabular-nums">
+            <div className="mt-2.5 text-3xl font-extrabold text-[#2D2C2B] tabular-nums">
               {result.summary.bmi.toFixed(1)}
             </div>
-            <div className="mt-1 text-xs text-[#8E8883] tabular-nums">
+            <div className="mt-1 text-xs font-medium text-[#4F4A46] tabular-nums">
               目标对应 BMI {result.summary.targetBmi.toFixed(1)}
             </div>
           </div>
 
-          <div className="rounded-[22px] bg-[#F9F4F2] p-5">
-            <div className="text-xs font-semibold text-[#8E8883]">当前体重</div>
-            <div className="mt-2 text-3xl font-bold text-[#2D2C2B] tabular-nums">
+          <div className="rounded-[26px] bg-[#F9F4F2] p-5">
+            <div className="text-xs font-bold text-[#65615E]">当前体重</div>
+            <div className="mt-2.5 text-3xl font-extrabold text-[#2D2C2B] tabular-nums">
               {result.summary.currentWeightKg.toFixed(1)}{" "}
-              <span className="text-base font-medium text-[#8E8883]">kg</span>
+              <span className="text-base font-semibold text-[#8E8883]">kg</span>
             </div>
-            <div className="mt-1 text-xs text-[#8E8883]">当前测量值</div>
+            <div className="mt-1 text-xs font-medium text-[#8E8883]">当前测量值</div>
           </div>
 
-          <div className="rounded-[22px] bg-[#F9F4F2] p-5">
-            <div className="text-xs font-semibold text-[#8E8883]">
+          <div className="rounded-[26px] bg-[#FFF3C4] p-5">
+            <div className="text-xs font-bold text-[#9A5B00]">
               安全规划目标体重
             </div>
-            <div className="mt-2 text-3xl font-bold text-[#FF7E1D] tabular-nums">
+            <div className="mt-2.5 text-3xl font-extrabold text-[#FF7E1D] tabular-nums">
               {result.summary.effectiveTargetWeightKg.toFixed(1)}{" "}
-              <span className="text-base font-medium text-[#8E8883]">kg</span>
+              <span className="text-base font-semibold text-[#9A5B00]">kg</span>
             </div>
-            <div className="mt-1 text-xs text-[#8E8883] tabular-nums">
+            <div className="mt-1 text-xs font-medium text-[#7A4915] tabular-nums">
               {result.summary.effectiveTargetWeightKg !==
               result.summary.targetWeightKg
-                ? `已从 ${result.summary.targetWeightKg.toFixed(1)} kg 安全钳位`
+                ? `已温和调整自 ${result.summary.targetWeightKg.toFixed(1)} kg`
                 : "处于健康 BMI 安全范围"}
             </div>
           </div>
 
-          <div className="rounded-[22px] bg-[#F9F4F2] p-5">
-            <div className="text-xs font-semibold text-[#8E8883]">
+          <div className="rounded-[26px] bg-[#F2ECFA] p-5">
+            <div className="text-xs font-bold text-[#6B3A91]">
               基础代谢 BMR
             </div>
-            <div className="mt-2 text-3xl font-bold text-[#2D2C2B] tabular-nums">
+            <div className="mt-2.5 text-3xl font-extrabold text-[#2D2C2B] tabular-nums">
               {result.summary.bmrKcal.toLocaleString()}
             </div>
-            <div className="mt-1 text-xs text-[#8E8883]">千卡 / 天</div>
+            <div className="mt-1 text-xs font-medium text-[#6B3A91]/80">千卡 / 天</div>
           </div>
         </div>
 
@@ -738,7 +738,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
           className="mt-8 space-y-6"
         >
           {/* Nutrition & Macros Card */}
-          <div className="rounded-[28px] border border-[#E8DFD9] bg-white p-6 hs-card-shadow sm:p-7">
+          <div className="rounded-[32px] bg-white p-6 hs-card-shadow sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF7D6] text-[#FF7E1D]">
@@ -856,7 +856,7 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
           />
 
           {/* 7-Day Joint-Friendly Workout Plan */}
-          <div className="rounded-[28px] border border-[#E8DFD9] bg-white p-6 hs-card-shadow sm:p-7">
+          <div className="rounded-[32px] bg-white p-6 hs-card-shadow sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E7F7EE] text-[#01A652]">

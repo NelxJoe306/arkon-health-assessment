@@ -1,6 +1,342 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
+
+const STICKMAN_STAGES = [
+  { id: 0, label: "起步 · FAT", word: "FAT" },
+  { id: 1, label: "坚持锻炼", word: "MOVE" },
+  { id: 2, label: "精壮 · FIT", word: "FIT" },
+] as const;
+
+export function FatToFitStickmanHero({
+  className = "w-full",
+}: {
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const [stage, setStage] = useState<number>(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (prefersReducedMotion || paused) return;
+    const timer = setInterval(() => {
+      setStage((prev) => (prev + 1) % 3);
+    }, 2400);
+    return () => clearInterval(timer);
+  }, [prefersReducedMotion, paused]);
+
+  const spring = { type: "spring" as const, stiffness: 220, damping: 22 };
+
+  // Stage-driven geometry:
+  // Stage 0 (FAT / A-shape): round torso, hands on hips, wide A-stance legs
+  // Stage 1 (TRAINING): trimmer torso, lifting mini dumbbells with energy sparks
+  // Stage 2 (FIT / I-shape): athletic V-slim straight torso, straight I-stance legs, confident arms raised
+  const torsoRx = stage === 0 ? 40 : stage === 1 ? 24 : 14;
+  const torsoRy = stage === 0 ? 46 : stage === 1 ? 45 : 44;
+  const shoulderWidth = stage === 0 ? 22 : stage === 1 ? 26 : 24;
+  const leftLegPath =
+    stage === 0
+      ? "M204 208 Q192 246 184 278"
+      : stage === 1
+        ? "M209 208 Q202 244 198 278"
+        : "M214 208 L213 278";
+  const rightLegPath =
+    stage === 0
+      ? "M236 208 Q248 246 256 278"
+      : stage === 1
+        ? "M231 208 Q238 244 242 278"
+        : "M226 208 L227 278";
+  const leftArmPath =
+    stage === 0
+      ? "M196 148 Q164 168 182 192"
+      : stage === 1
+        ? "M196 144 Q168 148 164 122"
+        : "M202 142 Q178 124 184 96";
+  const rightArmPath =
+    stage === 0
+      ? "M244 148 Q276 168 258 192"
+      : stage === 1
+        ? "M244 144 Q272 148 276 122"
+        : "M238 142 Q262 124 256 96";
+
+  const showDumbbells = stage === 1 || stage === 2;
+  const leftDumbbellPos = stage === 1 ? { x: 164, y: 120 } : { x: 184, y: 94 };
+  const rightDumbbellPos = stage === 1 ? { x: 276, y: 120 } : { x: 256, y: 94 };
+
+  return (
+    <div className={`select-none ${className}`}>
+      <div className="relative overflow-hidden rounded-[28px] bg-[#FFCE00] p-3 sm:p-4">
+        {/* Soft warm sunshine arc accents */}
+        <svg
+          viewBox="0 0 440 330"
+          fill="none"
+          role="img"
+          aria-label="从 FAT 到 FIT 的友善火柴人锻炼蜕变动画"
+          className="h-auto w-full"
+        >
+          <defs>
+            <linearGradient id="fatFitBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFD62E" />
+              <stop offset="100%" stopColor="#FFBE00" />
+            </linearGradient>
+          </defs>
+          <rect width="440" height="330" rx="24" fill="url(#fatFitBg)" />
+          <circle cx="388" cy="48" r="76" fill="#FFE67A" fillOpacity="0.45" />
+          <circle cx="52" cy="296" r="88" fill="#FF7E1D" fillOpacity="0.14" />
+
+          {/* Subtle ground shadow */}
+          <motion.ellipse
+            cx={220}
+            cy={284}
+            animate={{ rx: stage === 0 ? 58 : stage === 1 ? 46 : 30 }}
+            transition={spring}
+            ry={7}
+            fill="#2D2C2B"
+            fillOpacity="0.16"
+          />
+
+          {/* Bold Poster Letter F (Left) */}
+          <text
+            x="38"
+            y="246"
+            fill="#2D2C2B"
+            fontSize="168"
+            fontWeight="900"
+            letterSpacing="-6"
+            fontFamily="system-ui, -apple-system, sans-serif"
+          >
+            F
+          </text>
+
+          {/* Bold Poster Letter T (Right) */}
+          <text
+            x="306"
+            y="246"
+            fill="#2D2C2B"
+            fontSize="168"
+            fontWeight="900"
+            letterSpacing="-6"
+            fontFamily="system-ui, -apple-system, sans-serif"
+          >
+            T
+          </text>
+
+          {/* Center Animated Friendly Stickman Character */}
+          <motion.g
+            animate={
+              !prefersReducedMotion && stage === 1
+                ? { y: [0, -7, 0] }
+                : { y: 0 }
+            }
+            transition={
+              stage === 1
+                ? { duration: 0.75, repeat: Infinity, ease: "easeInOut" }
+                : spring
+            }
+          >
+            {/* Legs (A-stance -> active -> straight I-stance) */}
+            <motion.path
+              animate={{ d: leftLegPath }}
+              transition={spring}
+              stroke="#2D2C2B"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+            <motion.path
+              animate={{ d: rightLegPath }}
+              transition={spring}
+              stroke="#2D2C2B"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+
+            {/* Torso morphing smoothly from round A-body to trim I-body */}
+            <motion.ellipse
+              cx={220}
+              cy={172}
+              animate={{ rx: torsoRx, ry: torsoRy }}
+              transition={spring}
+              fill="#2D2C2B"
+            />
+
+            {/* Athletic shoulder bar hint in FIT / TRAINING stages */}
+            <motion.line
+              y1={142}
+              y2={142}
+              animate={{
+                x1: 220 - shoulderWidth,
+                x2: 220 + shoulderWidth,
+              }}
+              transition={spring}
+              stroke="#2D2C2B"
+              strokeWidth="14"
+              strokeLinecap="round"
+            />
+
+            {/* Arms */}
+            <motion.path
+              animate={{ d: leftArmPath }}
+              transition={spring}
+              stroke="#2D2C2B"
+              strokeWidth="11"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <motion.path
+              animate={{ d: rightArmPath }}
+              transition={spring}
+              stroke="#2D2C2B"
+              strokeWidth="11"
+              strokeLinecap="round"
+              fill="none"
+            />
+
+            {/* Mini dumbbells during training & FIT celebration */}
+            <motion.g
+              animate={{
+                opacity: showDumbbells ? 1 : 0,
+                scale: showDumbbells ? 1 : 0.4,
+              }}
+              transition={spring}
+            >
+              <motion.g
+                animate={{ x: leftDumbbellPos.x, y: leftDumbbellPos.y }}
+                transition={spring}
+              >
+                <line
+                  x1="-14"
+                  y1="0"
+                  x2="14"
+                  y2="0"
+                  stroke="#FF7E1D"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                />
+                <rect x="-18" y="-8" width="7" height="16" rx="3" fill="#2D2C2B" />
+                <rect x="11" y="-8" width="7" height="16" rx="3" fill="#2D2C2B" />
+              </motion.g>
+              <motion.g
+                animate={{ x: rightDumbbellPos.x, y: rightDumbbellPos.y }}
+                transition={spring}
+              >
+                <line
+                  x1="-14"
+                  y1="0"
+                  x2="14"
+                  y2="0"
+                  stroke="#FF7E1D"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                />
+                <rect x="-18" y="-8" width="7" height="16" rx="3" fill="#2D2C2B" />
+                <rect x="11" y="-8" width="7" height="16" rx="3" fill="#2D2C2B" />
+              </motion.g>
+            </motion.g>
+
+            {/* Friendly Headspace-style smiling head + orange sweatband */}
+            <g>
+              <circle cx="220" cy="96" r="28" fill="#2D2C2B" />
+              {/* Vibrant orange headband */}
+              <path
+                d="M194 86C204 80 236 80 246 86"
+                stroke="#FF7E1D"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              {/* Warm smiling face */}
+              <circle cx="211" cy="97" r="2.8" fill="#FFFDF9" />
+              <circle cx="229" cy="97" r="2.8" fill="#FFFDF9" />
+              <path
+                d={
+                  stage === 2
+                    ? "M211 106C215 112 225 112 229 106"
+                    : "M213 106C216 110 224 110 227 106"
+                }
+                stroke="#FFFDF9"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            </g>
+          </motion.g>
+
+          {/* Energy sparkles during TRAINING & FIT */}
+          <motion.g
+            animate={{
+              opacity: stage >= 1 ? 1 : 0,
+              scale: stage >= 1 ? 1 : 0.5,
+            }}
+            transition={spring}
+          >
+            <circle cx="164" cy="70" r="6" fill="#FF7E1D" />
+            <circle cx="278" cy="68" r="5.5" fill="#FFFFFF" />
+            <circle
+              cx="220"
+              cy="46"
+              r="6.5"
+              fill={stage === 2 ? "#01A652" : "#FF7E1D"}
+            />
+          </motion.g>
+
+          {/* Top subtle stage word badge */}
+          <g>
+            <rect
+              x="176"
+              y="14"
+              width="88"
+              height="24"
+              rx="12"
+              fill="#2D2C2B"
+              fillOpacity="0.1"
+            />
+            <text
+              x="220"
+              y="30"
+              textAnchor="middle"
+              fill="#2D2C2B"
+              fontSize="11"
+              fontWeight="800"
+              letterSpacing="1.5"
+            >
+              {stage === 0 ? "F · A · T" : stage === 1 ? "动起来 !" : "F · I · T"}
+            </text>
+          </g>
+        </svg>
+
+        {/* 3 Interactive Stage Pills */}
+        <div className="mt-2.5 flex items-center justify-center gap-1.5">
+          {STICKMAN_STAGES.map((item) => {
+            const active = stage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setStage(item.id);
+                  setPaused(true);
+                }}
+                className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? "text-white"
+                    : "bg-white/60 text-[#2D2C2B] hover:bg-white/90"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="fat-fit-stage-pill"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-full bg-[#2D2C2B]"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function SunOrbLogo({ className = "h-8 w-8" }: { className?: string }) {
   return (

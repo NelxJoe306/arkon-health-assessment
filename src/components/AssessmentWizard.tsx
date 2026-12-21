@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { markAssessmentCompleted } from "@/components/DemoGateModal";
 import {
   cmToFeetInches,
   feetInchesToCm,
@@ -1074,6 +1075,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       }
 
       clearLocalDraft(sid);
+      markAssessmentCompleted();
       router.push(`/result/${sid}`);
     } catch {
       setFormError("网络请求异常，请重试。");
@@ -1145,7 +1147,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
   return (
     <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
       {/* Sticky Step Progress Bar */}
-      <div className="sticky top-[65px] z-20 rounded-[24px] border border-[#E8DFD9] bg-white/95 p-4 backdrop-blur-md hs-card-shadow">
+      <div className="sticky top-[68px] z-20 rounded-[28px] bg-white/95 p-4 backdrop-blur-md hs-card-shadow">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-[#FFF7D6] px-3 py-1 text-xs font-bold text-[#9A5B00] tabular-nums">
@@ -1274,7 +1276,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
       )}
 
       {/* Animated Step Card */}
-      <div className="mt-5 overflow-hidden rounded-[32px] border border-[#E8DFD9] bg-white p-6 hs-card-shadow-lg sm:p-8">
+      <div className="mt-5 overflow-hidden rounded-[36px] bg-white p-6 hs-card-shadow-lg sm:p-9">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={currentStep.key}
@@ -1288,11 +1290,11 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
             {currentStep.key === "profile" && (
               <div className="space-y-7">
                 <div>
-                  <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                    先了解一下你的基本目标
+                  <h1 className="text-2xl font-extrabold tracking-tight text-[#2D2C2B] sm:text-3xl">
+                    你的性别和目标是什么？
                   </h1>
-                  <p className="mt-1.5 text-sm text-[#65615E]">
-                    这些信息仅用于 Mifflin-St Jeor 代谢公式和安全热量下限计算。
+                  <p className="mt-2 text-sm text-[#65615E]">
+                    用于为你匹配合适的每日热量范围。
                   </p>
                 </div>
 
@@ -1300,15 +1302,15 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                   <label className="text-xs font-bold uppercase tracking-wider text-[#8E8883]">
                     生理参考性别
                   </label>
-                  <div className="mt-2.5 grid grid-cols-3 gap-3">
+                  <div className="mt-3 grid grid-cols-3 gap-3">
                     {(
                       [
-                        { value: "female", label: "女性", hint: "下限 1200 kcal" },
-                        { value: "male", label: "男性", hint: "下限 1500 kcal" },
+                        { value: "female", label: "女性", hint: "下限 1200 千卡" },
+                        { value: "male", label: "男性", hint: "下限 1500 千卡" },
                         {
                           value: "non_binary",
                           label: "中性 / 不指定",
-                          hint: "下限 1350 kcal",
+                          hint: "下限 1350 千卡",
                         },
                       ] as const
                     ).map((opt) => {
@@ -1320,16 +1322,16 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                           onClick={() =>
                             setProfile((p) => ({ ...p, gender: opt.value }))
                           }
-                          className={`rounded-[20px] border p-4 text-left transition-all ${
+                          className={`rounded-[24px] p-4 text-left transition-all ${
                             active
-                              ? "border-[#FF7E1D] bg-[#FFF7D6]/55 ring-2 ring-[#FF7E1D]/20"
-                              : "border-[#E8DFD9] bg-[#F9F4F2]/60 hover:bg-[#F2ECE8]/70"
+                              ? "bg-[#FFF3C4] ring-2 ring-[#FF7E1D] hs-card-shadow"
+                              : "bg-[#F9F4F2] hover:bg-[#F2ECE8]"
                           }`}
                         >
-                          <div className="text-base font-bold text-[#2D2C2B]">
+                          <div className="text-base font-extrabold text-[#2D2C2B]">
                             {opt.label}
                           </div>
-                          <div className="mt-1 text-[11px] font-medium text-[#8E8883] tabular-nums">
+                          <div className="mt-1 text-[11px] font-semibold text-[#65615E] tabular-nums">
                             {opt.hint}
                           </div>
                         </button>
@@ -1342,7 +1344,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                   <label className="text-xs font-bold uppercase tracking-wider text-[#8E8883]">
                     你最希望达成的健康目标
                   </label>
-                  <div className="mt-2.5 space-y-3">
+                  <div className="mt-3 space-y-3">
                     {(
                       [
                         {
@@ -1350,18 +1352,21 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                           title: "温和减脂",
                           desc: "每周不超过 0.75 kg 安全减重，保住精力与代谢",
                           dot: "bg-[#FF7E1D]",
+                          activeBg: "bg-[#FFE7D1]",
                         },
                         {
                           value: "maintain",
                           title: "维持体态与精力",
                           desc: "均衡热量摄入，养成稳定舒适的日常运动习惯",
                           dot: "bg-[#01A652]",
+                          activeBg: "bg-[#E4F6EC]",
                         },
                         {
                           value: "gain_muscle",
                           title: "稳步增肌塑形",
                           desc: "温和热量盈余（≤ 0.4 kg/周）配合渐进力量训练",
                           dot: "bg-[#00A4FF]",
+                          activeBg: "bg-[#E3F3FF]",
                         },
                       ] as const
                     ).map((opt) => {
@@ -1373,10 +1378,10 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                           onClick={() =>
                             setProfile((p) => ({ ...p, goal: opt.value }))
                           }
-                          className={`flex w-full items-center justify-between gap-4 rounded-[20px] border p-4 text-left transition-all ${
+                          className={`flex w-full items-center justify-between gap-4 rounded-[24px] p-5 text-left transition-all ${
                             active
-                              ? "border-[#FF7E1D] bg-[#FFF7D6]/50 ring-2 ring-[#FF7E1D]/20"
-                              : "border-[#E8DFD9] bg-white hover:bg-[#F9F4F2]"
+                              ? `${opt.activeBg} ring-2 ring-[#FF7E1D] hs-card-shadow`
+                              : "bg-[#F9F4F2] hover:bg-[#F2ECE8]"
                           }`}
                         >
                           <div className="flex items-start gap-3">
@@ -1384,19 +1389,19 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
                               className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${opt.dot}`}
                             />
                             <div>
-                              <div className="text-base font-bold text-[#2D2C2B]">
+                              <div className="text-base font-extrabold text-[#2D2C2B]">
                                 {opt.title}
                               </div>
-                              <div className="mt-0.5 text-xs text-[#65615E]">
+                              <div className="mt-0.5 text-xs font-medium text-[#65615E]">
                                 {opt.desc}
                               </div>
                             </div>
                           </div>
                           <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
                               active
-                                ? "border-transparent bg-[#FF7E1D] text-white"
-                                : "border-[#D3C6BE] bg-white"
+                                ? "bg-[#FF7E1D] text-white"
+                                : "bg-white/80"
                             }`}
                           >
                             {active && <Check className="h-3.5 w-3.5" />}
@@ -1414,11 +1419,11 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                      输入基础身体指标
+                    <h1 className="text-2xl font-extrabold tracking-tight text-[#2D2C2B] sm:text-3xl">
+                      填写你的身体数据
                     </h1>
-                    <p className="mt-1 text-sm text-[#65615E]">
-                      支持公制与英制自由切换，后台将统一换算为公制安全存档。
+                    <p className="mt-1.5 text-sm text-[#65615E]">
+                      支持公制和英制随时切换。
                     </p>
                   </div>
 
@@ -1685,11 +1690,11 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
             {currentStep.key === "activity_safety" && (
               <div className="space-y-7">
                 <div>
-                  <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                    日常活动与护关节偏好
+                  <h1 className="text-2xl font-extrabold tracking-tight text-[#2D2C2B] sm:text-3xl">
+                    你的运动习惯与关节情况
                   </h1>
                   <p className="mt-1.5 text-sm text-[#65615E]">
-                    告诉我们你的运动习惯与需要特别呵护的部位，系统会自动为你替换高冲击动作。
+                    有不适的部位请勾选，我们会自动换成更温和的动作。
                   </p>
                 </div>
 
@@ -1846,11 +1851,11 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
             {currentStep.key === "confirm" && (
               <div className="space-y-6">
                 <div>
-                  <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#2D2C2B]">
-                    确认你的健康档案
+                  <h1 className="text-2xl font-extrabold tracking-tight text-[#2D2C2B] sm:text-3xl">
+                    核对一下，准备生成计划
                   </h1>
                   <p className="mt-1.5 text-sm text-[#65615E]">
-                    核对以下信息后即可立即生成个性化评估报告，后续也可以随时回来修改并重新计算。
+                    之后随时可以回来修改并重新计算。
                   </p>
                 </div>
 
@@ -1960,7 +1965,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
             <button
               type="button"
               onClick={handleNextStep}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-8 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#0052CC] active:scale-[0.98]"
             >
               下一步
               <ArrowRight className="h-4 w-4" />
@@ -1970,7 +1975,7 @@ export function AssessmentWizard({ initialSessionId }: AssessmentWizardProps) {
               type="button"
               disabled={submitting}
               onClick={handleSubmitAll}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-8 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#0052CC] active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0061EF] px-8 py-4 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#0052CC] active:scale-[0.98] disabled:opacity-60"
             >
               {submitting ? (
                 <>
