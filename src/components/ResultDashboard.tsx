@@ -430,31 +430,42 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
                     </span>
                   </div>
 
-                  {/* Static illustrative 3-color macro ratio bar */}
-                  <div className="mt-4 rounded-[16px] bg-[#F9F4F2] p-3.5">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#8E8883]">
-                      <span>每日推荐摄入</span>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[#FF7E1D]">
-                        专属配比
-                      </span>
+                  {/* Static illustrative 3-color macro ratio bar with frosted lock overlay */}
+                  <div className="relative mt-4 overflow-hidden rounded-[16px] bg-[#F9F4F2] p-3.5">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none select-none blur-[3.5px]"
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#8E8883]">
+                        <span>每日推荐摄入</span>
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[#FF7E1D]">
+                          专属配比
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex h-3 w-full gap-1 overflow-hidden rounded-full bg-white p-0.5">
+                        <span className="h-full w-[32%] rounded-full bg-[#FF7E1D]" />
+                        <span className="h-full w-[43%] rounded-full bg-[#00A4FF]" />
+                        <span className="h-full w-[25%] rounded-full bg-[#01A652]" />
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-[#65615E]">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-[#FF7E1D]" />
+                          蛋白
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-[#00A4FF]" />
+                          碳水
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-[#01A652]" />
+                          优质脂肪
+                        </span>
+                      </div>
                     </div>
-                    <div className="mt-2.5 flex h-3 w-full gap-1 overflow-hidden rounded-full bg-white p-0.5">
-                      <span className="h-full w-[32%] rounded-full bg-[#FF7E1D]" />
-                      <span className="h-full w-[43%] rounded-full bg-[#00A4FF]" />
-                      <span className="h-full w-[25%] rounded-full bg-[#01A652]" />
-                    </div>
-                    <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-[#65615E]">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#FF7E1D]" />
-                        蛋白
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#00A4FF]" />
-                        碳水
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#01A652]" />
-                        优质脂肪
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#2D2C2B] shadow-xs backdrop-blur-sm">
+                        <Lock className="h-3 w-3 text-[#FF7E1D]" />
+                        解锁查看配比
                       </span>
                     </div>
                   </div>
@@ -478,67 +489,78 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
                     </span>
                   </div>
 
-                  {/* Static illustrative smooth trend SVG (no real numbers) */}
-                  <div className="mt-4 rounded-[16px] bg-[#F9F4F2] px-3.5 py-3">
-                    <svg
-                      viewBox="0 0 200 62"
-                      fill="none"
+                  {/* Static illustrative smooth trend SVG with frosted lock overlay */}
+                  <div className="relative mt-4 overflow-hidden rounded-[16px] bg-[#F9F4F2] px-3.5 py-3">
+                    <div
                       aria-hidden="true"
-                      className="h-[58px] w-full"
+                      className="pointer-events-none select-none blur-[3.5px]"
                     >
-                      <defs>
-                        <linearGradient
-                          id="previewCurveFill"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <stop
-                            offset="0%"
-                            stopColor="#FF7E1D"
-                            stopOpacity="0.24"
-                          />
-                          <stop
-                            offset="100%"
-                            stopColor="#FF7E1D"
-                            stopOpacity="0"
-                          />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M12 16 C64 18, 122 36, 188 46 L188 58 L12 58 Z"
-                        fill="url(#previewCurveFill)"
-                      />
-                      <path
-                        d="M12 16 C64 18, 122 36, 188 46"
-                        stroke="#FF7E1D"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                      <circle
-                        cx="12"
-                        cy="16"
-                        r="4.5"
-                        fill="#FFFFFF"
-                        stroke="#FF7E1D"
-                        strokeWidth="2.5"
-                      />
-                      <circle
-                        cx="104"
-                        cy="30"
-                        r="3.5"
-                        fill="#FFFFFF"
-                        stroke="#FF7E1D"
-                        strokeWidth="2"
-                      />
-                      <circle cx="188" cy="46" r="5" fill="#01A652" />
-                    </svg>
-                    <div className="flex items-center justify-between text-[10px] font-medium text-[#8E8883]">
-                      <span>起点</span>
-                      <span>温和过渡</span>
-                      <span className="font-semibold text-[#01753A]">
-                        目标达成
+                      <svg
+                        viewBox="0 0 200 62"
+                        fill="none"
+                        aria-hidden="true"
+                        className="h-[58px] w-full"
+                      >
+                        <defs>
+                          <linearGradient
+                            id="previewCurveFill"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0%"
+                              stopColor="#FF7E1D"
+                              stopOpacity="0.24"
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor="#FF7E1D"
+                              stopOpacity="0"
+                            />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d="M12 16 C64 18, 122 36, 188 46 L188 58 L12 58 Z"
+                          fill="url(#previewCurveFill)"
+                        />
+                        <path
+                          d="M12 16 C64 18, 122 36, 188 46"
+                          stroke="#FF7E1D"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                        <circle
+                          cx="12"
+                          cy="16"
+                          r="4.5"
+                          fill="#FFFFFF"
+                          stroke="#FF7E1D"
+                          strokeWidth="2.5"
+                        />
+                        <circle
+                          cx="104"
+                          cy="30"
+                          r="3.5"
+                          fill="#FFFFFF"
+                          stroke="#FF7E1D"
+                          strokeWidth="2"
+                        />
+                        <circle cx="188" cy="46" r="5" fill="#01A652" />
+                      </svg>
+                      <div className="flex items-center justify-between text-[10px] font-medium text-[#8E8883]">
+                        <span>起点</span>
+                        <span>温和过渡</span>
+                        <span className="font-semibold text-[#01753A]">
+                          目标达成
+                        </span>
+                      </div>
+                    </div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#2D2C2B] shadow-xs backdrop-blur-sm">
+                        <Lock className="h-3 w-3 text-[#0061EF]" />
+                        解锁查看趋势
                       </span>
                     </div>
                   </div>
@@ -562,49 +584,60 @@ export function ResultDashboard({ sessionId }: ResultDashboardProps) {
                     </span>
                   </div>
 
-                  {/* Static illustrative Mon-Sun pill schedule */}
-                  <div className="mt-4 rounded-[16px] bg-[#F9F4F2] p-3.5">
-                    <div className="grid grid-cols-7 gap-1 text-center">
-                      {[
-                        { day: "一", type: "train" },
-                        { day: "二", type: "cardio" },
-                        { day: "三", type: "train" },
-                        { day: "四", type: "rest" },
-                        { day: "五", type: "train" },
-                        { day: "六", type: "cardio" },
-                        { day: "日", type: "rest" },
-                      ].map((item) => (
-                        <div
-                          key={item.day}
-                          className="flex flex-col items-center gap-1.5"
-                        >
-                          <span className="text-[10px] font-semibold text-[#8E8883]">
-                            {item.day}
-                          </span>
-                          <span
-                            className={`h-7 w-full rounded-full ${
-                              item.type === "train"
-                                ? "bg-[#FF7E1D]"
-                                : item.type === "cardio"
-                                  ? "bg-[#00A4FF]"
-                                  : "bg-[#9E65C6]/55"
-                            }`}
-                          />
-                        </div>
-                      ))}
+                  {/* Static illustrative Mon-Sun pill schedule with frosted lock overlay */}
+                  <div className="relative mt-4 overflow-hidden rounded-[16px] bg-[#F9F4F2] p-3.5">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none select-none blur-[3.5px]"
+                    >
+                      <div className="grid grid-cols-7 gap-1 text-center">
+                        {[
+                          { day: "一", type: "train" },
+                          { day: "二", type: "cardio" },
+                          { day: "三", type: "train" },
+                          { day: "四", type: "rest" },
+                          { day: "五", type: "train" },
+                          { day: "六", type: "cardio" },
+                          { day: "日", type: "rest" },
+                        ].map((item) => (
+                          <div
+                            key={item.day}
+                            className="flex flex-col items-center gap-1.5"
+                          >
+                            <span className="text-[10px] font-semibold text-[#8E8883]">
+                              {item.day}
+                            </span>
+                            <span
+                              className={`h-7 w-full rounded-full ${
+                                item.type === "train"
+                                  ? "bg-[#FF7E1D]"
+                                  : item.type === "cardio"
+                                    ? "bg-[#00A4FF]"
+                                    : "bg-[#9E65C6]/55"
+                              }`}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-[#65615E]">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-[#FF7E1D]" />
+                          力量
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-[#00A4FF]" />
+                          有氧
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-[#9E65C6]/70" />
+                          拉伸恢复
+                        </span>
+                      </div>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-[#65615E]">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#FF7E1D]" />
-                        力量
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#00A4FF]" />
-                        有氧
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#9E65C6]/70" />
-                        拉伸恢复
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#2D2C2B] shadow-xs backdrop-blur-sm">
+                        <Lock className="h-3 w-3 text-[#9E65C6]" />
+                        解锁查看课表
                       </span>
                     </div>
                   </div>
