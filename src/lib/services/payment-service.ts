@@ -295,5 +295,5 @@ export async function processSimulatedPayment(
         subscription: formatSubscription(activeSub),
       },
     };
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }

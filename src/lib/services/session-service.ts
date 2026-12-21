@@ -63,6 +63,11 @@ export interface SubmitAssessmentResultDto {
   createdAt: string;
 }
 
+const TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 20000,
+} as const;
+
 const NEXT_STEP_MAP: Record<StepKey, StepKey> = {
   profile: "body_metrics",
   body_metrics: "activity_safety",
@@ -219,7 +224,7 @@ export async function createAssessmentSession(): Promise<{
       },
     });
     return session;
-  });
+  }, TX_OPTIONS);
 
   return {
     sessionId: result.id,
@@ -319,9 +324,27 @@ export async function upsertSessionStep(params: {
   const normalizedPayload = parsed.data;
 
   const result = await prisma.$transaction(async (tx) => {
+    const siblingKey: StepKey | null =
+      stepKey === "body_metrics"
+        ? "profile"
+        : stepKey === "profile"
+          ? "body_metrics"
+          : null;
+    const keysToFetch: StepKey[] = siblingKey
+      ? [stepKey, siblingKey]
+      : [stepKey];
+
     const session = await tx.assessmentSession.findUnique({
       where: { id: sessionId },
-      select: { id: true, userId: true },
+      select: {
+        id: true,
+        userId: true,
+        stepResponses: {
+          where: {
+            stepKey: { in: keysToFetch },
+          },
+        },
+      },
     });
 
     if (!session) {
@@ -332,48 +355,33 @@ export async function upsertSessionStep(params: {
       );
     }
 
+    const siblingRow = siblingKey
+      ? session.stepResponses.find((r) => r.stepKey === siblingKey) ?? null
+      : null;
+
     // Cross-step guard when updating body_metrics or profile if the sibling step already exists
-    if (stepKey === "body_metrics" || stepKey === "profile") {
-      const siblingKey: StepKey =
-        stepKey === "body_metrics" ? "profile" : "body_metrics";
-      const siblingRow = await tx.assessmentStepResponse.findUnique({
-        where: {
-          sessionId_stepKey: {
-            sessionId,
-            stepKey: siblingKey,
-          },
-        },
-      });
+    if (siblingRow) {
+      const profileData =
+        stepKey === "profile"
+          ? (normalizedPayload as unknown as ProfileStepPayload)
+          : (siblingRow.payload as unknown as ProfileStepPayload);
+      const bodyData =
+        stepKey === "body_metrics"
+          ? (normalizedPayload as unknown as NormalizedBodyMetrics)
+          : (siblingRow.payload as unknown as NormalizedBodyMetrics);
 
-      if (siblingRow) {
-        const profileData =
-          stepKey === "profile"
-            ? (normalizedPayload as unknown as ProfileStepPayload)
-            : (siblingRow.payload as unknown as ProfileStepPayload);
-        const bodyData =
-          stepKey === "body_metrics"
-            ? (normalizedPayload as unknown as NormalizedBodyMetrics)
-            : (siblingRow.payload as unknown as NormalizedBodyMetrics);
-
-        const crossCheck = validateCrossStepConsistency(profileData, bodyData);
-        if (!crossCheck.valid) {
-          throw new ApiError(
-            422,
-            crossCheck.code ?? "CROSS_STEP_VALIDATION_ERROR",
-            crossCheck.message ?? "Cross-step validation failed.",
-          );
-        }
+      const crossCheck = validateCrossStepConsistency(profileData, bodyData);
+      if (!crossCheck.valid) {
+        throw new ApiError(
+          422,
+          crossCheck.code ?? "CROSS_STEP_VALIDATION_ERROR",
+          crossCheck.message ?? "Cross-step validation failed.",
+        );
       }
     }
 
-    const existing = await tx.assessmentStepResponse.findUnique({
-      where: {
-        sessionId_stepKey: {
-          sessionId,
-          stepKey,
-        },
-      },
-    });
+    const existing =
+      session.stepResponses.find((r) => r.stepKey === stepKey) ?? null;
 
     if (!existing) {
       if (expectedVersion !== undefined && expectedVersion !== 0) {
@@ -392,7 +400,15 @@ export async function upsertSessionStep(params: {
       const initialClientSeq = clientSeq ?? 0;
 
       // Avoid transaction abort on concurrent first-writes to the same (session_id, step_key)
-      const inserted = await tx.$queryRaw<Array<{ id: string }>>`
+      const inserted = await tx.$queryRaw<
+        Array<{
+          step_key: string;
+          payload: Prisma.JsonValue;
+          version: number;
+          client_seq: number;
+          updated_at: Date;
+        }>
+      >`
         INSERT INTO assessment_step_responses (
           id,
           session_id,
@@ -414,7 +430,7 @@ export async function upsertSessionStep(params: {
           NOW()
         )
         ON CONFLICT (session_id, step_key) DO NOTHING
-        RETURNING id
+        RETURNING step_key, payload, version, client_seq, updated_at
       `;
 
       if (inserted.length === 0) {
@@ -436,9 +452,7 @@ export async function upsertSessionStep(params: {
         );
       }
 
-      const created = await tx.assessmentStepResponse.findUniqueOrThrow({
-        where: { id: newStepId },
-      });
+      const createdRow = inserted[0];
 
       await tx.assessmentSession.update({
         where: { id: sessionId },
@@ -448,7 +462,13 @@ export async function upsertSessionStep(params: {
       });
 
       return {
-        step: formatStepRow(created),
+        step: formatStepRow({
+          stepKey: createdRow.step_key,
+          payload: createdRow.payload,
+          version: createdRow.version,
+          clientSeq: createdRow.client_seq,
+          updatedAt: new Date(createdRow.updated_at),
+        }),
         ignoredStaleSeq: false,
         userId: session.userId,
       };
@@ -480,19 +500,27 @@ export async function upsertSessionStep(params: {
         ? Math.max(existing.clientSeq, clientSeq)
         : existing.clientSeq;
 
-    const updatedCount = await tx.assessmentStepResponse.updateMany({
-      where: {
-        id: existing.id,
-        version: existing.version,
-      },
-      data: {
-        payload: normalizedPayload as Prisma.InputJsonValue,
-        version: { increment: 1 },
-        clientSeq: nextClientSeq,
-      },
-    });
+    const payloadJson = JSON.stringify(normalizedPayload);
+    const updatedRows = await tx.$queryRaw<
+      Array<{
+        step_key: string;
+        payload: Prisma.JsonValue;
+        version: number;
+        client_seq: number;
+        updated_at: Date;
+      }>
+    >`
+      UPDATE assessment_step_responses
+      SET
+        payload = ${payloadJson}::jsonb,
+        version = version + 1,
+        client_seq = ${nextClientSeq},
+        updated_at = NOW()
+      WHERE id = ${existing.id}::uuid AND version = ${existing.version}
+      RETURNING step_key, payload, version, client_seq, updated_at
+    `;
 
-    if (updatedCount.count === 0) {
+    if (updatedRows.length === 0) {
       const latest = await tx.assessmentStepResponse.findUnique({
         where: {
           sessionId_stepKey: {
@@ -511,9 +539,7 @@ export async function upsertSessionStep(params: {
       );
     }
 
-    const updated = await tx.assessmentStepResponse.findUniqueOrThrow({
-      where: { id: existing.id },
-    });
+    const updatedRow = updatedRows[0];
 
     await tx.assessmentSession.update({
       where: { id: sessionId },
@@ -523,11 +549,17 @@ export async function upsertSessionStep(params: {
     });
 
     return {
-      step: formatStepRow(updated),
+      step: formatStepRow({
+        stepKey: updatedRow.step_key,
+        payload: updatedRow.payload,
+        version: updatedRow.version,
+        clientSeq: updatedRow.client_seq,
+        updatedAt: new Date(updatedRow.updated_at),
+      }),
       ignoredStaleSeq: false,
       userId: session.userId,
     };
-  });
+  }, TX_OPTIONS);
 
   // Best-effort sync of optional email from confirm step onto users table
   if (stepKey === "confirm" && !result.ignoredStaleSeq) {
@@ -584,7 +616,7 @@ export async function deleteSessionStep(
     });
 
     return res.count > 0;
-  });
+  }, TX_OPTIONS);
 
   return {
     sessionId,
@@ -696,5 +728,5 @@ export async function submitSessionAssessment(
         createdAt: createdAssessment.createdAt.toISOString(),
       },
     };
-  });
+  }, TX_OPTIONS);
 }
